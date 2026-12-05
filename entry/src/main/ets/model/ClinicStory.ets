@@ -1,35 +1,128 @@
+export type ClinicStep = 'home' | 'spot' | 'choose' | 'guide' | 'review' | 'result';
+export type ActiveCaseId = '' | 'lin' | 'zhou' | 'chen' | 'an';
+export type ActiveGuidePath = '' | 'verify' | 'visual';
+export type ClinicOutcome = '' | 'understood' | 'checked' | 'retry';
+
+export interface CaseStats {
+  verifyDone: boolean;
+  visualDone: boolean;
+  attempts: number;
+}
+
 export interface ClinicProgress {
   version: number;
-  step: string;
-  caseId: string;
-  path: string;
-  outcome: string;
-  completedLin: boolean;
-  completedZhou: boolean;
+  step: ClinicStep;
+  caseId: ActiveCaseId;
+  path: ActiveGuidePath;
+  outcome: ClinicOutcome;
+  lin: CaseStats;
+  zhou: CaseStats;
+  chen: CaseStats;
+  an: CaseStats;
+}
+
+function emptyCaseStats(): CaseStats {
+  return { verifyDone: false, visualDone: false, attempts: 0 };
+}
+
+function copyCaseStats(src: CaseStats): CaseStats {
+  return {
+    verifyDone: src.verifyDone,
+    visualDone: src.visualDone,
+    attempts: src.attempts
+  };
+}
+
+function isValidCaseStats(stats: CaseStats): boolean {
+  return stats !== null &&
+    typeof stats === 'object' &&
+    typeof stats.verifyDone === 'boolean' &&
+    typeof stats.visualDone === 'boolean' &&
+    typeof stats.attempts === 'number' &&
+    Number.isInteger(stats.attempts) &&
+    stats.attempts >= 0 &&
+    stats.attempts <= 9999;
 }
 
 export class ClinicStory {
+  static readonly CURRENT_VERSION: number = 3;
+  static readonly MAX_RAW_LENGTH: number = 4096;
+
   static initial(): ClinicProgress {
     return {
-      version: 2, step: 'home', caseId: '', path: '', outcome: '',
-      completedLin: false, completedZhou: false
+      version: ClinicStory.CURRENT_VERSION,
+      step: 'home',
+      caseId: '',
+      path: '',
+      outcome: '',
+      lin: emptyCaseStats(),
+      zhou: emptyCaseStats(),
+      chen: emptyCaseStats(),
+      an: emptyCaseStats()
     };
   }
 
+  static getStats(progress: ClinicProgress, id: string): CaseStats {
+    if (id === 'lin') { return progress.lin; }
+    if (id === 'zhou') { return progress.zhou; }
+    if (id === 'chen') { return progress.chen; }
+    if (id === 'an') { return progress.an; }
+    return emptyCaseStats();
+  }
+
+  static isCaseMastered(progress: ClinicProgress, id: string): boolean {
+    const stats: CaseStats = ClinicStory.getStats(progress, id);
+    return stats.verifyDone || stats.visualDone;
+  }
+
+  static isCaseFullyExplored(progress: ClinicProgress, id: string): boolean {
+    const stats: CaseStats = ClinicStory.getStats(progress, id);
+    return stats.verifyDone && stats.visualDone;
+  }
+
+  static masteredCount(progress: ClinicProgress): number {
+    let count: number = 0;
+    if (ClinicStory.isCaseMastered(progress, 'lin')) { count += 1; }
+    if (ClinicStory.isCaseMastered(progress, 'zhou')) { count += 1; }
+    if (ClinicStory.isCaseMastered(progress, 'chen')) { count += 1; }
+    if (ClinicStory.isCaseMastered(progress, 'an')) { count += 1; }
+    return count;
+  }
+
+  static exploredMethodCount(progress: ClinicProgress): number {
+    const ids: string[] = ['lin', 'zhou', 'chen', 'an'];
+    let count: number = 0;
+    for (let i = 0; i < ids.length; i += 1) {
+      const stats: CaseStats = ClinicStory.getStats(progress, ids[i]);
+      if (stats.verifyDone) { count += 1; }
+      if (stats.visualDone) { count += 1; }
+    }
+    return count;
+  }
+
+  static totalAttempts(progress: ClinicProgress): number {
+    return progress.lin.attempts + progress.zhou.attempts +
+      progress.chen.attempts + progress.an.attempts;
+  }
+
   static isValid(progress: ClinicProgress): boolean {
-    if (progress === null || typeof progress !== 'object' || progress.version !== 2 ||
-        typeof progress.completedLin !== 'boolean' || typeof progress.completedZhou !== 'boolean' ||
-        !['home', 'case', 'choose', 'guide', 'review', 'result'].includes(progress.step) ||
-        !['', 'lin', 'zhou'].includes(progress.caseId) ||
+    if (progress === null || typeof progress !== 'object' ||
+        progress.version !== ClinicStory.CURRENT_VERSION ||
+        !['home', 'spot', 'choose', 'guide', 'review', 'result'].includes(progress.step) ||
+        !['', 'lin', 'zhou', 'chen', 'an'].includes(progress.caseId) ||
         !['', 'verify', 'visual'].includes(progress.path) ||
-        !['', 'understood', 'checked', 'retry'].includes(progress.outcome)) {
+        !['', 'understood', 'checked', 'retry'].includes(progress.outcome) ||
+        !isValidCaseStats(progress.lin) ||
+        !isValidCaseStats(progress.zhou) ||
+        !isValidCaseStats(progress.chen) ||
+        !isValidCaseStats(progress.an)) {
       return false;
     }
     if (progress.step === 'home') {
       return progress.caseId === '' && progress.path === '' && progress.outcome === '';
     }
     if (progress.caseId === '') { return false; }
-    if (progress.step === 'case' || progress.step === 'choose') {
+    if (progress.step === 'spot' || progress.step === 'choose') {
       return progress.path === '' && progress.outcome === '';
     }
     if (progress.path === '') { return false; }
@@ -40,7 +133,9 @@ export class ClinicStory {
   }
 
   static restore(raw: string): ClinicProgress {
-    if (raw.length > 2048) { return ClinicStory.initial(); }
+    if (typeof raw !== 'string' || raw.length === 0 || raw.length > ClinicStory.MAX_RAW_LENGTH) {
+      return ClinicStory.initial();
+    }
     try {
       const progress: ClinicProgress = JSON.parse(raw) as ClinicProgress;
       return ClinicStory.isValid(progress) ? progress : ClinicStory.initial();
@@ -49,45 +144,70 @@ export class ClinicStory {
     }
   }
 
-  private static state(current: ClinicProgress, step: string, caseId: string,
-    path: string, outcome: string): ClinicProgress {
+  private static cloneWith(
+    current: ClinicProgress,
+    step: ClinicStep,
+    caseId: ActiveCaseId,
+    path: ActiveGuidePath,
+    outcome: ClinicOutcome,
+    updatedCaseId?: ActiveCaseId,
+    updatedStats?: CaseStats
+  ): ClinicProgress {
     return {
-      version: 2, step: step, caseId: caseId, path: path, outcome: outcome,
-      completedLin: current.completedLin, completedZhou: current.completedZhou
+      version: ClinicStory.CURRENT_VERSION,
+      step: step,
+      caseId: caseId,
+      path: path,
+      outcome: outcome,
+      lin: updatedCaseId === 'lin' && updatedStats ? updatedStats : copyCaseStats(current.lin),
+      zhou: updatedCaseId === 'zhou' && updatedStats ? updatedStats : copyCaseStats(current.zhou),
+      chen: updatedCaseId === 'chen' && updatedStats ? updatedStats : copyCaseStats(current.chen),
+      an: updatedCaseId === 'an' && updatedStats ? updatedStats : copyCaseStats(current.an)
     };
   }
 
   static choose(current: ClinicProgress, action: string): ClinicProgress {
-    if (!ClinicStory.isValid(current)) { return ClinicStory.initial(); }
+    if (!ClinicStory.isValid(current)) {
+      return ClinicStory.initial();
+    }
     if (action === 'home') {
-      return {
-        version: 2, step: 'home', caseId: '', path: '', outcome: '',
-        completedLin: current.completedLin, completedZhou: current.completedZhou
-      };
+      return ClinicStory.cloneWith(current, 'home', '', '', '');
     }
-    if (current.step === 'home' && (action === 'start_lin' || action === 'start_zhou')) {
-      return ClinicStory.state(current, 'case', action === 'start_lin' ? 'lin' : 'zhou', '', '');
+    if (action === 'reset_all' && current.step === 'home') {
+      return ClinicStory.initial();
     }
-    if (current.step === 'result' && action === 'restart') {
-      return ClinicStory.state(current, 'case', current.caseId, '', '');
+    if (current.step === 'home') {
+      if (action === 'start_lin') { return ClinicStory.cloneWith(current, 'spot', 'lin', '', ''); }
+      if (action === 'start_zhou') { return ClinicStory.cloneWith(current, 'spot', 'zhou', '', ''); }
+      if (action === 'start_chen') { return ClinicStory.cloneWith(current, 'spot', 'chen', '', ''); }
+      if (action === 'start_an') { return ClinicStory.cloneWith(current, 'spot', 'an', '', ''); }
     }
-    if (current.step === 'case' && action === 'inspect') {
-      return ClinicStory.state(current, 'choose', current.caseId, '', '');
+    if (current.step === 'spot' && action === 'spot_found') {
+      return ClinicStory.cloneWith(current, 'choose', current.caseId, '', '');
     }
     if (current.step === 'choose' && (action === 'verify' || action === 'visual')) {
-      return ClinicStory.state(current, 'guide', current.caseId, action, '');
+      return ClinicStory.cloneWith(current, 'guide', current.caseId, action, '');
     }
     if (current.step === 'guide' && action === 'continue') {
-      return ClinicStory.state(current, 'review', current.caseId, current.path, '');
+      return ClinicStory.cloneWith(current, 'review', current.caseId, current.path, '');
     }
     if (current.step === 'review' && (action === 'correct' || action === 'incorrect')) {
-      const outcome: string = action === 'incorrect' ? 'retry' :
-        current.path === 'visual' ? 'understood' : 'checked';
-      return {
-        version: 2, step: 'result', caseId: current.caseId, path: current.path, outcome: outcome,
-        completedLin: current.completedLin || (current.caseId === 'lin' && action === 'correct'),
-        completedZhou: current.completedZhou || (current.caseId === 'zhou' && action === 'correct')
+      const prev: CaseStats = ClinicStory.getStats(current, current.caseId);
+      const nextAttempts: number = prev.attempts < 9999 ? prev.attempts + 1 : 9999;
+      const nextStats: CaseStats = {
+        verifyDone: prev.verifyDone || (action === 'correct' && current.path === 'verify'),
+        visualDone: prev.visualDone || (action === 'correct' && current.path === 'visual'),
+        attempts: nextAttempts
       };
+      const outcome: ClinicOutcome = action === 'incorrect'
+        ? 'retry'
+        : (current.path === 'visual' ? 'understood' : 'checked');
+      return ClinicStory.cloneWith(
+        current, 'result', current.caseId, current.path, outcome, current.caseId, nextStats
+      );
+    }
+    if (current.step === 'result' && action === 'restart') {
+      return ClinicStory.cloneWith(current, 'choose', current.caseId, '', '');
     }
     return current;
   }
