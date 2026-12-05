@@ -1,6 +1,6 @@
 {
   "string": [
-    { "name": "app_name", "value": "错题诊所" },
-    { "name": "module_desc", "value": "用选择和图示找出错题原因" }
+    { "name": "app_name", "value": "错题讲堂" },
+    { "name": "module_desc", "value": "通过找出错步与分步拆解弄懂初中代数错题" }
   ]
 }
