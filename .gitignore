@@ -1,0 +1,7 @@
+.hvigor/
+.idea/
+oh_modules/
+entry/build/
+local.properties
+*.hap
+!dist/错题诊所-模拟器.hap

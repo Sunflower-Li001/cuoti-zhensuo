@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.example.cuoti.clinic",
+    "vendor": "student",
+    "versionCode": 1000000,
+    "versionName": "0.1.0",
+    "icon": "$media:student",
+    "label": "$string:app_name"
+  }
+}

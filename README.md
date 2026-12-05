@@ -30,4 +30,3 @@ node --test tests/story.test.mjs
 ## 提交提醒
 
 课程评分标准要求在学习通同时填写**有效的个人 GitHub 仓库地址和本人 GitHub 用户名**。提交前请用本人账号上传本目录源码、README、截图、演示视频和项目报告，并保留个人提交记录。不要把 `local.properties`、构建缓存或本机签名材料上传。
-
