@@ -31,7 +31,7 @@
 
 ## 运行与测试
 
-我在本机使用 DevEco Studio 的 `D:\100\DevEco Studio\DevEco Studio\sdk`（`5.0.5(17)`）编译，目标和兼容版本均为 `5.0.3(15)`；验收设备是 `Huawei_Phone` 手机模拟器。DevEco Studio 打开工程后可运行 `entry`。我也用以下命令复测模型和存储，11 项测试全部通过：
+我在本机使用 DevEco Studio 的 `D:\100\DevEco Studio\DevEco Studio\sdk`（`5.0.5(17)`）编译，目标和兼容版本均为 `5.0.3(15)`；验收设备是 `Huawei_Phone` 手机模拟器。DevEco Studio 打开工程后可运行 `entry`。我也用以下命令复测模型和存储，13 项测试全部通过：
 
 ```powershell
 node --test tests/story.test.mjs tests/store.test.mjs

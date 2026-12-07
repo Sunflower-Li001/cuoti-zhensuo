@@ -15,7 +15,6 @@ struct Index {
   @State private spotFeedback: string = '';
   @State private spotHintIsSuccess: boolean = false;
   @State private guideExpanded: boolean = false;
-  @State private selectedOptionIndex: number = -1;
   private saveRequestId: number = 0;
 
   aboutToAppear(): void {
@@ -37,7 +36,6 @@ struct Index {
     this.spotFeedback = '';
     this.spotHintIsSuccess = false;
     this.guideExpanded = false;
-    this.selectedOptionIndex = -1;
   }
 
   private advance(action: string): void {
@@ -364,19 +362,19 @@ struct Index {
           .height(48)
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor(this.selectedOptionIndex === idx ? '#FFFFFF' : '#173F41')
+          .fontColor(this.progress.selectedOption === idx ? '#FFFFFF' : '#173F41')
           .backgroundColor(this.optionBackground(idx, opt.isCorrect))
-          .opacity(this.selectedOptionIndex >= 0 && this.selectedOptionIndex !== idx ? 0.55 : 1)
+          .opacity(this.progress.selectedOption >= 0 && this.progress.selectedOption !== idx ? 0.55 : 1)
           .borderRadius(14)
           .border({ width: 1.5, color: '#D8C59B' })
           .onClick(() => {
-            if (this.selectedOptionIndex < 0) {
-              this.selectedOptionIndex = idx;
+            if (this.progress.selectedOption < 0) {
+              this.advance(`select_${idx}`);
             }
           })
       }, (opt: ReviewOption, idx: number) => `${this.currentCase().id}_opt_${idx}`)
 
-      if (this.selectedOptionIndex >= 0) {
+      if (this.progress.selectedOption >= 0) {
         Text(this.selectedOption().feedback)
           .fontSize(14)
           .fontColor(this.selectedOption().isCorrect ? '#176665' : '#B6563F')
@@ -399,14 +397,14 @@ struct Index {
 
   private selectedOption(): ReviewOption {
     const opts: ReviewOption[] = this.currentCase().reviewOptions;
-    if (this.selectedOptionIndex >= 0 && this.selectedOptionIndex < opts.length) {
-      return opts[this.selectedOptionIndex];
+    if (this.progress.selectedOption >= 0 && this.progress.selectedOption < opts.length) {
+      return opts[this.progress.selectedOption];
     }
     return opts[0];
   }
 
   private optionBackground(idx: number, isCorrect: boolean): string {
-    if (this.selectedOptionIndex !== idx) {
+    if (this.progress.selectedOption !== idx) {
       return '#FFF8EA';
     }
     return isCorrect ? '#176665' : '#B6563F';
@@ -445,9 +443,10 @@ struct Index {
           .textAlign(TextAlign.Center)
       }
 
-      if (this.progress.outcome !== 'retry') {
+      if (this.progress.outcome !== 'retry' ||
+          ClinicStory.isCaseMastered(this.progress, this.progress.caseId)) {
         Column({ space: 4 }) {
-          Text('本轮避坑口诀')
+          Text(this.progress.outcome === 'retry' ? '已解锁避坑口诀（复习提示）' : '本轮避坑口诀')
             .fontSize(12)
             .fontWeight(FontWeight.Bold)
             .fontColor('#176665')

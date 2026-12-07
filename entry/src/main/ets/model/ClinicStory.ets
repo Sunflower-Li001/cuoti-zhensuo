@@ -15,6 +15,7 @@ export interface ClinicProgress {
   caseId: ActiveCaseId;
   path: ActiveGuidePath;
   outcome: ClinicOutcome;
+  selectedOption: number;
   lin: CaseStats;
   zhou: CaseStats;
   chen: CaseStats;
@@ -45,7 +46,7 @@ function isValidCaseStats(stats: CaseStats): boolean {
 }
 
 export class ClinicStory {
-  static readonly CURRENT_VERSION: number = 3;
+  static readonly CURRENT_VERSION: number = 4;
   static readonly MAX_RAW_LENGTH: number = 4096;
 
   static initial(): ClinicProgress {
@@ -55,6 +56,7 @@ export class ClinicStory {
       caseId: '',
       path: '',
       outcome: '',
+      selectedOption: -1,
       lin: emptyCaseStats(),
       zhou: emptyCaseStats(),
       chen: emptyCaseStats(),
@@ -112,10 +114,17 @@ export class ClinicStory {
         !['', 'lin', 'zhou', 'chen', 'an'].includes(progress.caseId) ||
         !['', 'verify', 'visual'].includes(progress.path) ||
         !['', 'understood', 'checked', 'retry'].includes(progress.outcome) ||
+        typeof progress.selectedOption !== 'number' ||
+        !Number.isInteger(progress.selectedOption) ||
+        progress.selectedOption < -1 ||
+        progress.selectedOption > 2 ||
         !isValidCaseStats(progress.lin) ||
         !isValidCaseStats(progress.zhou) ||
         !isValidCaseStats(progress.chen) ||
         !isValidCaseStats(progress.an)) {
+      return false;
+    }
+    if (progress.step !== 'review' && progress.selectedOption !== -1) {
       return false;
     }
     if (progress.step === 'home') {
@@ -151,7 +160,8 @@ export class ClinicStory {
     path: ActiveGuidePath,
     outcome: ClinicOutcome,
     updatedCaseId?: ActiveCaseId,
-    updatedStats?: CaseStats
+    updatedStats?: CaseStats,
+    selectedOption: number = -1
   ): ClinicProgress {
     return {
       version: ClinicStory.CURRENT_VERSION,
@@ -159,6 +169,7 @@ export class ClinicStory {
       caseId: caseId,
       path: path,
       outcome: outcome,
+      selectedOption: selectedOption,
       lin: updatedCaseId === 'lin' && updatedStats ? updatedStats : copyCaseStats(current.lin),
       zhou: updatedCaseId === 'zhou' && updatedStats ? updatedStats : copyCaseStats(current.zhou),
       chen: updatedCaseId === 'chen' && updatedStats ? updatedStats : copyCaseStats(current.chen),
@@ -190,6 +201,13 @@ export class ClinicStory {
     }
     if (current.step === 'guide' && action === 'continue') {
       return ClinicStory.cloneWith(current, 'review', current.caseId, current.path, '');
+    }
+    if (current.step === 'review' && current.selectedOption === -1 &&
+        (action === 'select_0' || action === 'select_1' || action === 'select_2')) {
+      const idx: number = action === 'select_0' ? 0 : (action === 'select_1' ? 1 : 2);
+      return ClinicStory.cloneWith(
+        current, 'review', current.caseId, current.path, '', undefined, undefined, idx
+      );
     }
     if (current.step === 'review' && (action === 'correct' || action === 'incorrect')) {
       const prev: CaseStats = ClinicStory.getStats(current, current.caseId);

@@ -112,3 +112,22 @@ test('ClinicStore rejects null/array payloads and supports overwrite + reset cyc
   assert.equal(await ClinicStore.saveToPreferences(mockPrefs, ClinicStory.initial()), true);
   assert.deepEqual(ClinicStore.loadFromPreferences(mockPrefs), ClinicStory.initial());
 });
+
+test('ClinicStore preserves locked review selection across simulated force-stop restart', async () => {
+  const mockPrefs = createMemoryMockPrefs();
+  let state = ClinicStory.choose(ClinicStory.initial(), 'start_zhou');
+  state = ClinicStory.choose(state, 'spot_found');
+  state = ClinicStory.choose(state, 'verify');
+  state = ClinicStory.choose(state, 'continue');
+  state = ClinicStory.choose(state, 'select_0');
+  assert.equal(state.selectedOption, 0);
+
+  assert.equal(await ClinicStore.saveToPreferences(mockPrefs, state), true);
+
+  // Simulated restart loads persisted locked selection and prevents switching
+  const reloaded = ClinicStore.loadFromPreferences(mockPrefs);
+  assert.equal(reloaded.step, 'review');
+  assert.equal(reloaded.caseId, 'zhou');
+  assert.equal(reloaded.selectedOption, 0);
+  assert.equal(ClinicStory.choose(reloaded, 'select_2'), reloaded);
+});

@@ -138,3 +138,34 @@ test('attempts cap saturates at 9999 and unknown caseId returns empty stats', ()
     attempts: 0
   });
 });
+
+test('review selection locks in state machine and mastered case stays mastered on retry', () => {
+  const onReview = reachReview('start_lin', 'verify');
+  assert.equal(onReview.selectedOption, -1);
+
+  const locked = ClinicStory.choose(onReview, 'select_0');
+  assert.equal(locked.step, 'review');
+  assert.equal(locked.selectedOption, 0);
+  // Once locked, choosing another option must be ignored
+  assert.equal(ClinicStory.choose(locked, 'select_1'), locked);
+  assert.deepEqual(ClinicStory.restore(JSON.stringify(locked)), locked);
+
+  // Invalid selectedOption values are rejected by restore/isValid
+  const initial = ClinicStory.initial();
+  assert.deepEqual(ClinicStory.restore(JSON.stringify({ ...initial, selectedOption: 0 })), initial);
+  assert.deepEqual(ClinicStory.restore(JSON.stringify({ ...onReview, selectedOption: 3 })), initial);
+
+  // Master lin via verify, then retry on visual: lin must remain mastered
+  let mastered = ClinicStory.choose(reachReview('start_lin', 'verify'), 'correct');
+  assert.equal(ClinicStory.isCaseMastered(mastered, 'lin'), true);
+  mastered = ClinicStory.choose(mastered, 'restart');
+  mastered = ClinicStory.choose(mastered, 'visual');
+  mastered = ClinicStory.choose(mastered, 'continue');
+  const lockedWrong = ClinicStory.choose(mastered, 'select_0');
+  const retryAfterMastered = ClinicStory.choose(lockedWrong, 'incorrect');
+  assert.equal(retryAfterMastered.outcome, 'retry');
+  assert.equal(retryAfterMastered.selectedOption, -1);
+  assert.equal(ClinicStory.isCaseMastered(retryAfterMastered, 'lin'), true);
+  assert.equal(retryAfterMastered.lin.verifyDone, true);
+  assert.equal(retryAfterMastered.lin.visualDone, false);
+});
