@@ -94,3 +94,21 @@ test('ClinicStore handles storage read/write exceptions and invalid payloads gra
   };
   assert.equal(await ClinicStore.saveToPreferences(failingFlush, ClinicStory.initial()), false);
 });
+
+test('ClinicStore rejects null/array payloads and supports overwrite + reset cycle', async () => {
+  const mockPrefs = createMemoryMockPrefs();
+  assert.equal(await ClinicStore.saveToPreferences(mockPrefs, null), false);
+  assert.equal(await ClinicStore.saveToPreferences(mockPrefs, []), false);
+  assert.equal(mockPrefs.putCalls, 0);
+
+  let state = ClinicStory.choose(ClinicStory.initial(), 'start_an');
+  state = ClinicStory.choose(state, 'spot_found');
+  state = ClinicStory.choose(state, 'verify');
+  state = ClinicStory.choose(state, 'continue');
+  state = ClinicStory.choose(state, 'correct');
+  assert.equal(await ClinicStore.saveToPreferences(mockPrefs, state), true);
+  assert.equal(ClinicStory.masteredCount(ClinicStore.loadFromPreferences(mockPrefs)), 1);
+
+  assert.equal(await ClinicStore.saveToPreferences(mockPrefs, ClinicStory.initial()), true);
+  assert.deepEqual(ClinicStore.loadFromPreferences(mockPrefs), ClinicStory.initial());
+});

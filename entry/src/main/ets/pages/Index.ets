@@ -23,7 +23,14 @@ struct Index {
   }
 
   onPageShow(): void {
-    this.progress = ClinicStore.load(getContext(this) as common.UIAbilityContext);
+    const loaded: ClinicProgress = ClinicStore.load(getContext(this) as common.UIAbilityContext);
+    if (loaded.step !== this.progress.step ||
+        loaded.caseId !== this.progress.caseId ||
+        loaded.path !== this.progress.path) {
+      this.resetLocalUiState();
+      this.saveMessage = '';
+    }
+    this.progress = loaded;
   }
 
   private resetLocalUiState(): void {
@@ -346,6 +353,10 @@ struct Index {
         .fontWeight(FontWeight.Bold)
         .fontColor('#173F41')
         .textAlign(TextAlign.Center)
+      Text('选定后将锁定本轮作答并显示解析')
+        .fontSize(12)
+        .fontColor('#806943')
+        .textAlign(TextAlign.Center)
 
       ForEach(this.currentCase().reviewOptions, (opt: ReviewOption, idx: number) => {
         Button(opt.label)
@@ -355,9 +366,14 @@ struct Index {
           .fontWeight(FontWeight.Medium)
           .fontColor(this.selectedOptionIndex === idx ? '#FFFFFF' : '#173F41')
           .backgroundColor(this.optionBackground(idx, opt.isCorrect))
+          .opacity(this.selectedOptionIndex >= 0 && this.selectedOptionIndex !== idx ? 0.55 : 1)
           .borderRadius(14)
           .border({ width: 1.5, color: '#D8C59B' })
-          .onClick(() => { this.selectedOptionIndex = idx; })
+          .onClick(() => {
+            if (this.selectedOptionIndex < 0) {
+              this.selectedOptionIndex = idx;
+            }
+          })
       }, (opt: ReviewOption, idx: number) => `${this.currentCase().id}_opt_${idx}`)
 
       if (this.selectedOptionIndex >= 0) {
@@ -423,26 +439,43 @@ struct Index {
           .fontSize(24)
           .fontWeight(FontWeight.Bold)
           .fontColor('#B6563F')
-        Text(this.currentCase().takeaway)
+        Text(`先记住刚才的错因，换一种讲法再帮${this.currentCase().studentName}练一次吧。`)
           .fontSize(15)
           .fontColor('#48605E')
           .textAlign(TextAlign.Center)
       }
 
-      Column({ space: 4 }) {
-        Text('本轮避坑口诀')
-          .fontSize(12)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#176665')
-        Text(this.currentCase().takeaway)
-          .fontSize(14)
-          .fontColor('#173F41')
+      if (this.progress.outcome !== 'retry') {
+        Column({ space: 4 }) {
+          Text('本轮避坑口诀')
+            .fontSize(12)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#176665')
+          Text(this.currentCase().takeaway)
+            .fontSize(14)
+            .fontColor('#173F41')
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+        .padding(14)
+        .backgroundColor('#D8ECE3')
+        .borderRadius(14)
+      } else {
+        Column({ space: 4 }) {
+          Text('避坑口诀待解锁')
+            .fontSize(12)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#8B5A2B')
+          Text('答对这道举一反三练习后，即可解锁并收录到「我的复习本」。')
+            .fontSize(14)
+            .fontColor('#48605E')
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+        .padding(14)
+        .backgroundColor('#F5E8C9')
+        .borderRadius(14)
       }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
-      .padding(14)
-      .backgroundColor('#D8ECE3')
-      .borderRadius(14)
 
       this.actionButton('换一种讲法再试试', 'restart')
       this.actionButton('回到错题桌', 'home', false)

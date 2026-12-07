@@ -114,4 +114,27 @@ test('restore handles normal, boundary, and malformed payloads safely', () => {
     ...initial,
     an: { verifyDone: 'yes', visualDone: false, attempts: 1 }
   })), initial);
+  assert.deepEqual(ClinicStory.restore('null'), initial);
+  assert.deepEqual(ClinicStory.restore('[]'), initial);
+  assert.deepEqual(ClinicStory.restore(JSON.stringify({
+    ...initial,
+    lin: { verifyDone: true, visualDone: false, attempts: 1.5 }
+  })), initial);
+});
+
+test('attempts cap saturates at 9999 and unknown caseId returns empty stats', () => {
+  const reviewAtCap = {
+    ...reachReview('start_lin', 'verify'),
+    lin: { verifyDone: false, visualDone: false, attempts: 9999 }
+  };
+  assert.equal(ClinicStory.isValid(reviewAtCap), true);
+  const next = ClinicStory.choose(reviewAtCap, 'correct');
+  assert.equal(next.lin.attempts, 9999);
+  assert.equal(next.lin.verifyDone, true);
+
+  assert.deepEqual(ClinicStory.getStats(next, 'nonexistent'), {
+    verifyDone: false,
+    visualDone: false,
+    attempts: 0
+  });
 });

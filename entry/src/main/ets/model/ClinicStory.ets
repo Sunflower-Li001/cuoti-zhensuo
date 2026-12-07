@@ -106,7 +106,7 @@ export class ClinicStory {
   }
 
   static isValid(progress: ClinicProgress): boolean {
-    if (progress === null || typeof progress !== 'object' ||
+    if (progress === null || typeof progress !== 'object' || Array.isArray(progress) ||
         progress.version !== ClinicStory.CURRENT_VERSION ||
         !['home', 'spot', 'choose', 'guide', 'review', 'result'].includes(progress.step) ||
         !['', 'lin', 'zhou', 'chen', 'an'].includes(progress.caseId) ||
