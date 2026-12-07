@@ -25,9 +25,9 @@
 
 复习本中的口诀与统计：
 
-![我的复习本](screenshots/archive.jpeg)
+![我的复习本](screenshots/archive-updated.jpeg)
 
-我录制的实际操作画面在 [demo-emulator.mp4](screenshots/demo-emulator.mp4)。其余找错提示、三选一反馈和重启前后的截图在 [screenshots](screenshots/) 中。
+我在 2026 年 12 月 7 日重录了约 126 秒的 [模拟器实际操作视频](screenshots/demo-emulator.mp4)：从找错、换讲法到三选一作答，并在提交小结前强制关闭应用，重开后检查已锁定选项。第一次答错的[待解锁小结](screenshots/retry-before-mastered.png)和掌握后换讲法再答错的[复习提示](screenshots/retry-after-mastered.png)都保留了画面；其余截图在 [screenshots](screenshots/) 中。
 
 ## 运行与测试
 
