@@ -73,5 +73,3 @@ docs/                        项目报告和测试记录
    ```
 
 工程目录含中文字符时，直接运行 `hvigorw` 会报 `Invalid project path`。我把构建所需目录和配置复制到纯英文临时目录执行 `assembleHap`，再将产物放回 `dist/`；具体构建与模拟器操作记录在[测试记录](docs/测试记录.md)中。
-
-实现过程、数据模型、接口和架构图见[项目报告](docs/项目报告.md)。背景和人物插画由我用 GPT 生成；公式、选项与反馈由 ArkUI 组件绘制。我的 GitHub 账号是 `Sunflower-Li001`，仓库为 [Sunflower-Li001/cuoti-zhensuo](https://github.com/Sunflower-Li001/cuoti-zhensuo)。
