@@ -122,4 +122,3 @@ node --test tests/story.test.mjs tests/store.test.mjs tests/mathlab.test.mjs
 - **自动化测试与模拟器验收记录**：[docs/测试记录.md](docs/测试记录.md)
 - **GitHub 账号**：`Sunflower-Li001`
 - **仓库地址**：[https://github.com/Sunflower-Li001/cuoti-zhensuo](https://github.com/Sunflower-Li001/cuoti-zhensuo)
-- *说明：背景与虚拟同学插画由 AI 辅助生成，所有数学公式、Canvas 动态实验图形、手写演草纸及交互反馈均由 ArkUI 原生绘制。*
