@@ -5,6 +5,8 @@ import { ClinicStore } from '../storage/ClinicStore';
 import { CaseCard } from '../components/CaseCard';
 import { StepHeader } from '../components/StepHeader';
 import { MathChipRow } from '../components/MathChipRow';
+import { MathLabCanvas } from '../components/MathLabCanvas';
+import { ScratchPadSheet } from '../components/ScratchPadSheet';
 import { getStudentMedia } from '../components/MediaHelper';
 
 @Entry
@@ -15,6 +17,7 @@ struct Index {
   @State private spotFeedback: string = '';
   @State private spotHintIsSuccess: boolean = false;
   @State private guideExpanded: boolean = false;
+  @State private showScratchPad: boolean = false;
   private saveRequestId: number = 0;
 
   aboutToAppear(): void {
@@ -36,6 +39,7 @@ struct Index {
     this.spotFeedback = '';
     this.spotHintIsSuccess = false;
     this.guideExpanded = false;
+    this.showScratchPad = false;
   }
 
   private advance(action: string): void {
@@ -300,6 +304,8 @@ struct Index {
 
       MathChipRow({ chips: this.currentGuide().chips })
 
+      MathLabCanvas({ caseId: this.currentCase().id })
+
       Text(this.currentGuide().summary)
         .fontSize(15)
         .fontColor('#48605E')
@@ -498,10 +504,12 @@ struct Index {
           stepText: `${this.stepNumber()} / 5  ·  ${this.stepTitle()}`,
           showHomeBtn: this.progress.step !== 'home',
           showArchiveBtn: true,
+          showScratchBtn: this.progress.step !== 'home',
           onHome: () => { this.advance('home'); },
           onArchive: () => {
             this.getUIContext().getRouter().pushUrl({ url: 'pages/ArchivePage' });
-          }
+          },
+          onScratch: () => { this.showScratchPad = true; }
         })
 
         Scroll() {
@@ -535,6 +543,15 @@ struct Index {
       }
       .width('92%')
       .height('92%')
+
+      if (this.showScratchPad) {
+        ScratchPadSheet({
+          problemHint: this.progress.step === 'review'
+            ? this.currentCase().reviewQuestion
+            : this.currentCase().problem,
+          onClose: () => { this.showScratchPad = false; }
+        })
+      }
     }
     .width('100%')
     .height('100%')

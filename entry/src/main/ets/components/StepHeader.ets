@@ -4,8 +4,10 @@ export struct StepHeader {
   @Prop stepText: string = '';
   @Prop showHomeBtn: boolean = false;
   @Prop showArchiveBtn: boolean = true;
+  @Prop showScratchBtn: boolean = false;
   onHome: () => void = () => {};
   onArchive: () => void = () => {};
+  onScratch: () => void = () => {};
 
   build() {
     Column({ space: 6 }) {
@@ -15,10 +17,19 @@ export struct StepHeader {
           .fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
         Blank()
+        if (this.showScratchBtn) {
+          Button('草稿纸')
+            .height(34)
+            .fontSize(12)
+            .fontColor('#173F41')
+            .backgroundColor('#D8ECE3')
+            .borderRadius(12)
+            .onClick(() => { this.onScratch(); })
+        }
         if (this.showArchiveBtn) {
           Button('复习本')
             .height(34)
-            .fontSize(13)
+            .fontSize(12)
             .fontColor('#173F41')
             .backgroundColor('#F4D394')
             .borderRadius(12)
@@ -27,7 +38,7 @@ export struct StepHeader {
         if (this.showHomeBtn) {
           Button('错题桌')
             .height(34)
-            .fontSize(13)
+            .fontSize(12)
             .fontColor('#FFFFFF')
             .backgroundColor('#235D5D')
             .borderRadius(12)
