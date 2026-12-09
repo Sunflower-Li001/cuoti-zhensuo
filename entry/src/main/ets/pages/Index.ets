@@ -1,12 +1,14 @@
 import { common } from '@kit.AbilityKit';
-import { CLINIC_CASES, ClinicCase, GuideContent, ReviewOption, SolveStep } from '../model/ClinicCases';
+import { CaseId, CLINIC_CASES, ClinicCase, GuideContent, ReviewOption, SolveStep } from '../model/ClinicCases';
 import { ClinicProgress, ClinicStory } from '../model/ClinicStory';
+import { MemoryEvaluation, MemoryModel } from '../model/MemoryModel';
 import { ClinicStore } from '../storage/ClinicStore';
 import { CaseCard } from '../components/CaseCard';
 import { StepHeader } from '../components/StepHeader';
 import { MathChipRow } from '../components/MathChipRow';
 import { MathLabCanvas } from '../components/MathLabCanvas';
 import { ScratchPadSheet } from '../components/ScratchPadSheet';
+import { TargetedDrillSheet } from '../components/TargetedDrillSheet';
 import { getStudentMedia } from '../components/MediaHelper';
 
 @Entry
@@ -18,6 +20,8 @@ struct Index {
   @State private spotHintIsSuccess: boolean = false;
   @State private guideExpanded: boolean = false;
   @State private showScratchPad: boolean = false;
+  @State private showDrillSheet: boolean = false;
+  @State private drillCaseId: CaseId = 'lin';
   private saveRequestId: number = 0;
 
   aboutToAppear(): void {
@@ -59,6 +63,18 @@ struct Index {
     if (this.saveRequestId === requestId) {
       this.saveMessage = saved ? '学习进度已保存' : '保存失败，请检查设备存储';
     }
+  }
+
+  private topWeakPoint(): MemoryEvaluation {
+    return MemoryModel.rankWeakPoints(this.progress.memory, Date.now())[0];
+  }
+
+  private handleDrillAnswer(caseId: CaseId, isCorrect: boolean): void {
+    const next: ClinicProgress = ClinicStory.recordDrill(this.progress, caseId, isCorrect, Date.now());
+    this.progress = next;
+    this.saveMessage = '记忆模型已更新...';
+    this.saveRequestId += 1;
+    this.persist(next, this.saveRequestId);
   }
 
   private currentCase(): ClinicCase {
@@ -160,6 +176,46 @@ struct Index {
       .padding(12)
       .backgroundColor('#FFF8EA')
       .borderRadius(14)
+
+      Row({ space: 10 }) {
+        Column({ space: 3 }) {
+          Row({ space: 6 }) {
+            Text('记忆模型推荐')
+              .fontSize(11)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#FFFFFF')
+              .backgroundColor('#B6563F')
+              .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+              .borderRadius(8)
+            Text(`薄弱项：${this.topWeakPoint().shortName}`)
+              .fontSize(13)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#173F41')
+          }
+          Text(`状态：${this.topWeakPoint().levelLabel} · 保持率 ${this.topWeakPoint().retentionPercent}% · 错 ${this.topWeakPoint().wrongCount} 次`)
+            .fontSize(11)
+            .fontColor('#6E5C3E')
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Button('靶向特训')
+          .height(34)
+          .fontSize(12)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#176665')
+          .borderRadius(12)
+          .onClick(() => {
+            this.drillCaseId = this.topWeakPoint().caseId;
+            this.showDrillSheet = true;
+          })
+      }
+      .width('100%')
+      .padding(12)
+      .backgroundColor('#FFF2DF')
+      .borderRadius(14)
+      .border({ width: 1, color: '#E8C99E' })
 
       ForEach(CLINIC_CASES, (item: ClinicCase) => {
         CaseCard({
@@ -550,6 +606,17 @@ struct Index {
             ? this.currentCase().reviewQuestion
             : this.currentCase().problem,
           onClose: () => { this.showScratchPad = false; }
+        })
+      }
+
+      if (this.showDrillSheet) {
+        TargetedDrillSheet({
+          caseId: this.drillCaseId,
+          memory: this.progress.memory,
+          onAnswer: (cid: CaseId, isCorrect: boolean) => {
+            this.handleDrillAnswer(cid, isCorrect);
+          },
+          onClose: () => { this.showDrillSheet = false; }
         })
       }
     }

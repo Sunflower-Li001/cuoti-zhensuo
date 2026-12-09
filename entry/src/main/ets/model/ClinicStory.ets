@@ -1,3 +1,5 @@
+import { MemoryModel, MemoryNode, MemoryState } from './MemoryModel';
+
 export type ClinicStep = 'home' | 'spot' | 'choose' | 'guide' | 'review' | 'result';
 export type ActiveCaseId = '' | 'lin' | 'zhou' | 'chen' | 'an';
 export type ActiveGuidePath = '' | 'verify' | 'visual';
@@ -20,6 +22,7 @@ export interface ClinicProgress {
   zhou: CaseStats;
   chen: CaseStats;
   an: CaseStats;
+  memory: MemoryState;
 }
 
 function emptyCaseStats(): CaseStats {
@@ -46,7 +49,7 @@ function isValidCaseStats(stats: CaseStats): boolean {
 }
 
 export class ClinicStory {
-  static readonly CURRENT_VERSION: number = 4;
+  static readonly CURRENT_VERSION: number = 5;
   static readonly MAX_RAW_LENGTH: number = 4096;
 
   static initial(): ClinicProgress {
@@ -60,7 +63,8 @@ export class ClinicStory {
       lin: emptyCaseStats(),
       zhou: emptyCaseStats(),
       chen: emptyCaseStats(),
-      an: emptyCaseStats()
+      an: emptyCaseStats(),
+      memory: MemoryModel.initialState()
     };
   }
 
@@ -121,7 +125,8 @@ export class ClinicStory {
         !isValidCaseStats(progress.lin) ||
         !isValidCaseStats(progress.zhou) ||
         !isValidCaseStats(progress.chen) ||
-        !isValidCaseStats(progress.an)) {
+        !isValidCaseStats(progress.an) ||
+        !MemoryModel.isValidState(progress.memory)) {
       return false;
     }
     if (progress.step !== 'review' && progress.selectedOption !== -1) {
@@ -161,7 +166,8 @@ export class ClinicStory {
     outcome: ClinicOutcome,
     updatedCaseId?: ActiveCaseId,
     updatedStats?: CaseStats,
-    selectedOption: number = -1
+    selectedOption: number = -1,
+    updatedMemory?: MemoryState
   ): ClinicProgress {
     return {
       version: ClinicStory.CURRENT_VERSION,
@@ -173,11 +179,12 @@ export class ClinicStory {
       lin: updatedCaseId === 'lin' && updatedStats ? updatedStats : copyCaseStats(current.lin),
       zhou: updatedCaseId === 'zhou' && updatedStats ? updatedStats : copyCaseStats(current.zhou),
       chen: updatedCaseId === 'chen' && updatedStats ? updatedStats : copyCaseStats(current.chen),
-      an: updatedCaseId === 'an' && updatedStats ? updatedStats : copyCaseStats(current.an)
+      an: updatedCaseId === 'an' && updatedStats ? updatedStats : copyCaseStats(current.an),
+      memory: updatedMemory ? updatedMemory : MemoryModel.copyState(current.memory)
     };
   }
 
-  static choose(current: ClinicProgress, action: string): ClinicProgress {
+  static choose(current: ClinicProgress, action: string, nowMs: number = Date.now()): ClinicProgress {
     if (!ClinicStory.isValid(current)) {
       return ClinicStory.initial();
     }
@@ -217,16 +224,56 @@ export class ClinicStory {
         visualDone: prev.visualDone || (action === 'correct' && current.path === 'visual'),
         attempts: nextAttempts
       };
+      const prevNode: MemoryNode = MemoryModel.getNode(current.memory, current.caseId);
+      const nextNode: MemoryNode = MemoryModel.recordReview(prevNode, action === 'correct', nowMs);
+      const nextMemory: MemoryState = MemoryModel.withNode(current.memory, current.caseId, nextNode);
       const outcome: ClinicOutcome = action === 'incorrect'
         ? 'retry'
         : (current.path === 'visual' ? 'understood' : 'checked');
       return ClinicStory.cloneWith(
-        current, 'result', current.caseId, current.path, outcome, current.caseId, nextStats
+        current, 'result', current.caseId, current.path, outcome, current.caseId, nextStats, -1, nextMemory
       );
     }
     if (current.step === 'result' && action === 'restart') {
       return ClinicStory.cloneWith(current, 'choose', current.caseId, '', '');
     }
     return current;
+  }
+
+  static recordDrill(
+    current: ClinicProgress,
+    caseId: ActiveCaseId,
+    isCorrect: boolean,
+    nowMs: number = Date.now()
+  ): ClinicProgress {
+    if (!ClinicStory.isValid(current) || caseId === '') {
+      return ClinicStory.isValid(current) ? current : ClinicStory.initial();
+    }
+    const prev: CaseStats = ClinicStory.getStats(current, caseId);
+    const nextStats: CaseStats = {
+      verifyDone: prev.verifyDone,
+      visualDone: prev.visualDone,
+      attempts: prev.attempts < 9999 ? prev.attempts + 1 : 9999
+    };
+    const prevNode: MemoryNode = MemoryModel.getNode(current.memory, caseId);
+    const nextNode: MemoryNode = MemoryModel.recordReview(prevNode, isCorrect, nowMs);
+    const nextMemory: MemoryState = MemoryModel.withNode(current.memory, caseId, nextNode);
+    return ClinicStory.cloneWith(
+      current, current.step, current.caseId, current.path, current.outcome,
+      caseId, nextStats, current.selectedOption, nextMemory
+    );
+  }
+
+  static setSimulatedOffset(current: ClinicProgress, offsetHours: number): ClinicProgress {
+    if (!ClinicStory.isValid(current)) {
+      return ClinicStory.initial();
+    }
+    const clamped: number = Math.max(0, Math.min(MemoryModel.MAX_OFFSET_HOURS, Math.round(offsetHours)));
+    const nextMemory: MemoryState = MemoryModel.copyState(current.memory);
+    nextMemory.simulatedOffsetHours = clamped;
+    return ClinicStory.cloneWith(
+      current, current.step, current.caseId, current.path, current.outcome,
+      undefined, undefined, current.selectedOption, nextMemory
+    );
   }
 }

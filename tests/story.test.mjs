@@ -9,7 +9,17 @@ function loadEts(relPath) {
   return import(`data:text/javascript,${encodeURIComponent(js)}`);
 }
 
-const { ClinicStory } = await loadEts('../entry/src/main/ets/model/ClinicStory.ets');
+const memorySource = readFileSync(
+  new URL('../entry/src/main/ets/model/MemoryModel.ets', import.meta.url),
+  'utf8'
+).replace(/import\s+\{[^}]*\}\s+from\s+'\.\/ClinicCases';\r?\n/g, '');
+const storySource = readFileSync(
+  new URL('../entry/src/main/ets/model/ClinicStory.ets', import.meta.url),
+  'utf8'
+).replace(/import\s+\{[^}]*\}\s+from\s+'\.\/MemoryModel';\r?\n/g, '');
+const { ClinicStory } = await import(
+  `data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(`${memorySource}\n${storySource}`))}`
+);
 const { CLINIC_CASES, getCaseById } = await loadEts('../entry/src/main/ets/model/ClinicCases.ets');
 
 function reachReviewFrom(initial, caseAction, pathAction) {

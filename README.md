@@ -11,10 +11,10 @@
 > **错题桌（`home`） → 找错步（`spot`） → 选讲法（`choose`） → 分步拆解 + Canvas 动态实验（`guide`） → 举一反三（`review`） → 学习小结（`result`） & 我的复习本（`ArchivePage`）**
 
 ### 核心亮点
-1. **ArkUI `Canvas` 动态数学实验室（真算法实时可视化）**：在分步拆解页内置由 `MathLabEngine.ets` 驱动的交互式 `Canvas` 图形，拖动 `x` 滑块即可实时重绘——小林的**动态面积拼图**（红色斜线标出漏乘面积）、小周的**动态数轴对比尺**（直观展示恒定 `+4` 符号误差）、小陈与小安的**实时倾斜方程天平**（一键对比错解失衡 vs 修正后恢复水平平衡）。
-2. **随时呼出的悬浮「随手演草纸」（Canvas 触控画板）**：学习流程任意页面点击顶栏「草稿纸」，即可弹出半透明方格演草纸，支持手指/鼠标流畅书写、墨绿/批注红/标注蓝三色切换、按笔撤销与一键清空，并同步提示当前题目。
-3. **严格状态机与跨重启持久化**：采用 `ClinicStory` 有限状态机（`version: 4`）与 `ArkData Preferences` 持久化；举一反三页点选选项即通过 `select_0/1/2` 锁定并落盘，强杀重启后仍保持原选项与解析；答对才解锁避坑口诀，已掌握题目换讲法答错则显示“复习提示”，与复习本规则完全一致。
-4. **16 项源码级自动化单元测试（含 Mock 异常注入）**：直接剥离 `.ets` 类型在 Node 中运行 `ClinicCases`、`ClinicStory`、`ClinicStore`（内存 Mock Preferences 注入读写/flush 异常）与 `MathLabEngine` 共 16 项用例，全部通过。
+1. **艾宾浩斯遗忘曲线 + SM-2「个人易错点记忆模型」与参数化靶向特训**：`MemoryModel.ets` 为 4 类代数易错点独立维护记忆稳定性 $S$、易错难度 $D$、连对/出错次数与上次练习时间戳，按 $R(t) = e^{-t/S}$ 实时计算各易错点的保持率与紧迫度排名；首页与复习本自动置顶最薄弱错因，复习本内嵌 `MemoryRadarCanvas` 绘制四维保持率柱图并提供 **`模拟 +1天` / `模拟 +3天`** 遗忘曲线衰减演示；点击「靶向特训」由算法动态生成新系数变式题与专属干扰项解析，答完即时更新记忆模型并落盘。
+2. **ArkUI `Canvas` 动态数学实验室（真算法实时可视化）**：在分步拆解页内置由 `MathLabEngine.ets` 驱动的交互式 `Canvas` 图形，拖动 `x` 滑块即可实时重绘——小林的**动态面积拼图**（红色斜线标出漏乘面积）、小周的**动态数轴对比尺**（直观展示恒定 `+4` 符号误差）、小陈与小安的**实时倾斜方程天平**（一键对比错解失衡 vs 修正后恢复水平平衡）。
+3. **随时呼出的悬浮「随手演草纸」（Canvas 触控画板）**：学习流程任意页面点击顶栏「草稿纸」，即可弹出半透明方格演草纸，支持手指/鼠标流畅书写、墨绿/批注红/标注蓝三色切换、按笔撤销与一键清空，并同步提示当前题目。
+4. **严格状态机、跨重启持久化与 19 项源码级自动化测试**：`ClinicStory` 有限状态机升级至 `version: 5`，与 `MemoryState` 一同通过 `ArkData Preferences` 持久化；举一反三页点选即锁定落盘；直接剥离 `.ets` 类型在 Node 中运行 19 项自动化单元测试（含内存 Mock Preferences 异常注入与遗忘曲线时间推进测试），全部通过。
 
 ---
 
@@ -47,14 +47,14 @@
     <td align="center"><img src="screenshots/scratch-pad.jpeg" width="195" alt="悬浮手写演草纸" /></td>
   </tr>
   <tr>
-    <td align="center"><b>我的复习本与口诀解锁</b></td>
-    <td align="center"><b>练习锁定 · 重启前</b></td>
-    <td align="center"><b>练习锁定 · 强杀重启后</b></td>
+    <td align="center"><b>易错点记忆模型与遗忘曲线</b></td>
+    <td align="center"><b>参数化动态变式靶向特训</b></td>
+    <td align="center"><b>练习锁定 · 强杀重启恢复</b></td>
     <td align="center"><b>已掌握换讲法答错提示</b></td>
   </tr>
   <tr>
-    <td align="center"><img src="screenshots/archive-updated.jpeg" width="195" alt="我的复习本" /></td>
-    <td align="center"><img src="screenshots/review-locked-before.png" width="195" alt="练习锁定重启前" /></td>
+    <td align="center"><img src="screenshots/memory-model.jpeg" width="195" alt="易错点记忆模型" /></td>
+    <td align="center"><img src="screenshots/targeted-drill.jpeg" width="195" alt="参数化动态变式靶向特训" /></td>
     <td align="center"><img src="screenshots/review-restored.png" width="195" alt="练习锁定重启后" /></td>
     <td align="center"><img src="screenshots/retry-after-mastered.png" width="195" alt="已掌握换讲法答错" /></td>
   </tr>
@@ -73,22 +73,26 @@ cuoti-zhensuo/
 │   ├── entryability/EntryAbility.ets      # UIAbility 完整生命周期 + hilog 日志与启动预读
 │   ├── model/
 │   │   ├── ClinicCases.ets                # 四道代数错题、双路径讲解与三选一解析数据
-│   │   ├── ClinicStory.ets                # 六状态有限状态机（v4）、作答锁定与存档校验
-│   │   └── MathLabEngine.ets              # Canvas 动态实验纯 ArkTS 数学计算引擎
+│   │   ├── ClinicStory.ets                # 六状态有限状态机（v5）、作答锁定与存档校验
+│   │   ├── MathLabEngine.ets              # Canvas 动态实验纯 ArkTS 数学计算引擎
+│   │   └── MemoryModel.ets                # 遗忘曲线 + SM-2 易错点记忆模型与动态变式出题引擎
 │   ├── storage/ClinicStore.ets            # ArkData Preferences 读写、flush 与异常容错
 │   ├── pages/
-│   │   ├── Index.ets                      # 错题桌与五步互动主页面
-│   │   └── ArchivePage.ets                # 我的复习本（统计、避坑口诀与二次确认清空）
+│   │   ├── Index.ets                      # 错题桌、记忆推荐入口与五步互动主页面
+│   │   └── ArchivePage.ets                # 我的复习本（记忆保持率图、时间模拟与避坑口诀）
 │   └── components/
 │       ├── StepHeader.ets                 # 顶部导航栏（草稿纸 / 复习本 / 错题桌）
 │       ├── CaseCard.ets                   # 错题卡片与双路径解锁状态
 │       ├── MathChipRow.ets                # 动态公式标签行
 │       ├── MathLabCanvas.ets              # Canvas 动态面积拼图 / 数轴 / 倾斜天平
-│       └── ScratchPadSheet.ets            # Canvas 触控手写演草纸（三色笔/撤销/清空）
-├── tests/                                 # 16 项 Node 源码级单元测试与 Mock 持久化测试
+│       ├── ScratchPadSheet.ets            # Canvas 触控手写演草纸（三色笔/撤销/清空）
+│       ├── MemoryRadarCanvas.ets          # Canvas 四维易错点记忆保持率柱图
+│       └── TargetedDrillSheet.ets         # 参数化动态变式靶向特训浮层
+├── tests/                                 # 19 项 Node 源码级单元测试与 Mock 持久化测试
 │   ├── story.test.mjs
 │   ├── store.test.mjs
-│   └── mathlab.test.mjs
+│   ├── mathlab.test.mjs
+│   └── memory.test.mjs
 ├── dist/错题诊所-模拟器.hap                # 最新编译好的 HarmonyOS 模拟器安装包
 └── docs/                                  # 详细项目报告（含架构/数据流/状态图）与测试记录
 ```
@@ -109,9 +113,9 @@ hdc install -r dist/错题诊所-模拟器.hap
 hdc shell aa start -a EntryAbility -b com.example.cuoti.clinic
 ```
 
-### 3. 运行 16 项源码级自动化单元测试
+### 3. 运行 19 项源码级自动化单元测试
 ```powershell
-node --test tests/story.test.mjs tests/store.test.mjs tests/mathlab.test.mjs
+node --test tests/story.test.mjs tests/store.test.mjs tests/mathlab.test.mjs tests/memory.test.mjs
 ```
 
 ---

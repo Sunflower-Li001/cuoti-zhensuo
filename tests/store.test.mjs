@@ -3,10 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 
+const memorySource = readFileSync(
+  new URL('../entry/src/main/ets/model/MemoryModel.ets', import.meta.url),
+  'utf8'
+).replace(/import\s+\{[^}]*\}\s+from\s+'\.\/ClinicCases';\r?\n/g, '');
 const storySource = readFileSync(
   new URL('../entry/src/main/ets/model/ClinicStory.ets', import.meta.url),
   'utf8'
-);
+).replace(/import\s+\{[^}]*\}\s+from\s+'\.\/MemoryModel';\r?\n/g, '');
 const storeSource = readFileSync(
   new URL('../entry/src/main/ets/storage/ClinicStore.ets', import.meta.url),
   'utf8'
@@ -17,7 +21,7 @@ const cleanStoreSource = storeSource
   .replace(/import\s+\{[^}]*\}\s+from\s+'@kit\.AbilityKit';\r?\n/g, '')
   .replace(/import\s+\{[^}]*\}\s+from\s+'\.\.\/model\/ClinicStory';\r?\n/g, '');
 
-const combinedJs = stripTypeScriptTypes(`${storySource}\n${cleanStoreSource}`);
+const combinedJs = stripTypeScriptTypes(`${memorySource}\n${storySource}\n${cleanStoreSource}`);
 const { ClinicStory, ClinicStore } = await import(
   `data:text/javascript,${encodeURIComponent(combinedJs)}`
 );

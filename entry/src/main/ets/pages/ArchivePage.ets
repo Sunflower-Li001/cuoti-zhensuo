@@ -1,8 +1,11 @@
 import { common } from '@kit.AbilityKit';
-import { CLINIC_CASES, ClinicCase } from '../model/ClinicCases';
+import { CaseId, CLINIC_CASES, ClinicCase } from '../model/ClinicCases';
 import { CaseStats, ClinicProgress, ClinicStory } from '../model/ClinicStory';
+import { MemoryEvaluation, MemoryModel } from '../model/MemoryModel';
 import { ClinicStore } from '../storage/ClinicStore';
 import { StepHeader } from '../components/StepHeader';
+import { MemoryRadarCanvas } from '../components/MemoryRadarCanvas';
+import { TargetedDrillSheet } from '../components/TargetedDrillSheet';
 import { getStudentMedia } from '../components/MediaHelper';
 
 @Entry
@@ -10,9 +13,40 @@ import { getStudentMedia } from '../components/MediaHelper';
 struct ArchivePage {
   @State private progress: ClinicProgress = ClinicStory.initial();
   @State private statusTip: string = '';
+  @State private chartTick: number = 0;
+  @State private showDrillSheet: boolean = false;
+  @State private drillCaseId: CaseId = 'lin';
 
   onPageShow(): void {
     this.progress = ClinicStore.load(getContext(this) as common.UIAbilityContext);
+    this.chartTick += 1;
+  }
+
+  private topWeakPoint(): MemoryEvaluation {
+    return MemoryModel.rankWeakPoints(this.progress.memory, Date.now())[0];
+  }
+
+  private async shiftSimulatedTime(deltaHours: number): Promise<void> {
+    const nextOffset: number = deltaHours === 0
+      ? 0
+      : this.progress.memory.simulatedOffsetHours + deltaHours;
+    const next: ClinicProgress = ClinicStory.setSimulatedOffset(this.progress, nextOffset);
+    const ok: boolean = await ClinicStore.save(getContext(this) as common.UIAbilityContext, next);
+    this.progress = next;
+    this.chartTick += 1;
+    if (ok) {
+      this.statusTip = next.memory.simulatedOffsetHours === 0
+        ? '已恢复实时遗忘曲线'
+        : `已模拟时间推移 +${next.memory.simulatedOffsetHours} 小时`;
+    }
+  }
+
+  private async handleDrillAnswer(caseId: CaseId, isCorrect: boolean): Promise<void> {
+    const next: ClinicProgress = ClinicStory.recordDrill(this.progress, caseId, isCorrect, Date.now());
+    this.progress = next;
+    this.chartTick += 1;
+    const ok: boolean = await ClinicStore.save(getContext(this) as common.UIAbilityContext, next);
+    this.statusTip = ok ? '记忆模型已实时更新并保存' : '保存失败，请检查设备存储';
   }
 
   private async resetAllRecords(): Promise<void> {
@@ -20,6 +54,7 @@ struct ArchivePage {
     const ok: boolean = await ClinicStore.save(getContext(this) as common.UIAbilityContext, fresh);
     if (ok) {
       this.progress = fresh;
+      this.chartTick += 1;
       this.statusTip = '已清空全部学习记录';
     } else {
       this.statusTip = '重置失败，请检查设备存储';
@@ -109,6 +144,79 @@ struct ArchivePage {
     }
     .width('100%')
     .padding(18)
+    .backgroundColor('#F9F0DB')
+    .borderRadius(20)
+  }
+
+  @Builder
+  private memoryModelCard() {
+    Column({ space: 10 }) {
+      Row() {
+        Text('易错点记忆模型')
+          .fontSize(17)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#173F41')
+        Blank()
+        Text(`优先特训：${this.topWeakPoint().shortName}`)
+          .fontSize(11)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#B6563F')
+          .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+          .borderRadius(8)
+      }
+      .width('100%')
+
+      MemoryRadarCanvas({
+        memory: this.progress.memory,
+        refreshTick: this.chartTick
+      })
+
+      Row({ space: 8 }) {
+        Button('模拟 +1天')
+          .layoutWeight(1)
+          .height(32)
+          .fontSize(11)
+          .fontColor('#174749')
+          .backgroundColor('#FFF8EA')
+          .borderRadius(10)
+          .border({ width: 1, color: '#D8C59B' })
+          .onClick(() => { this.shiftSimulatedTime(24); })
+        Button('模拟 +3天')
+          .layoutWeight(1)
+          .height(32)
+          .fontSize(11)
+          .fontColor('#174749')
+          .backgroundColor('#FFF8EA')
+          .borderRadius(10)
+          .border({ width: 1, color: '#D8C59B' })
+          .onClick(() => { this.shiftSimulatedTime(72); })
+        Button('重置时间')
+          .layoutWeight(1)
+          .height(32)
+          .fontSize(11)
+          .fontColor('#806943')
+          .backgroundColor('#F5E8C9')
+          .borderRadius(10)
+          .onClick(() => { this.shiftSimulatedTime(0); })
+      }
+      .width('100%')
+
+      Button(`针对「${this.topWeakPoint().shortName}」开始靶向变式特训`)
+        .width('100%')
+        .height(42)
+        .fontSize(13)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#FFFFFF')
+        .backgroundColor('#176665')
+        .borderRadius(12)
+        .onClick(() => {
+          this.drillCaseId = this.topWeakPoint().caseId;
+          this.showDrillSheet = true;
+        })
+    }
+    .width('100%')
+    .padding(16)
     .backgroundColor('#F9F0DB')
     .borderRadius(20)
   }
@@ -214,6 +322,8 @@ struct ArchivePage {
           Column({ space: 14 }) {
             this.summaryCard()
 
+            this.memoryModelCard()
+
             ForEach(CLINIC_CASES, (item: ClinicCase) => {
               this.notebookCard(item)
             }, (item: ClinicCase) => item.id)
@@ -243,6 +353,17 @@ struct ArchivePage {
       }
       .width('92%')
       .height('92%')
+
+      if (this.showDrillSheet) {
+        TargetedDrillSheet({
+          caseId: this.drillCaseId,
+          memory: this.progress.memory,
+          onAnswer: (cid: CaseId, isCorrect: boolean) => {
+            this.handleDrillAnswer(cid, isCorrect);
+          },
+          onClose: () => { this.showDrillSheet = false; }
+        })
+      }
     }
     .width('100%')
     .height('100%')
