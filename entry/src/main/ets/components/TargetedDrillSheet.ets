@@ -12,8 +12,7 @@ export struct TargetedDrillSheet {
   onClose: () => void = () => {};
 
   aboutToAppear(): void {
-    const node = MemoryModel.getNode(this.memory, this.caseId);
-    this.seed = node.correctCount + node.wrongCount + 1;
+    this.seed = MemoryModel.nextRandomSeed(0);
     this.pickedIndex = -1;
   }
 
@@ -73,7 +72,7 @@ export struct TargetedDrillSheet {
         .width('100%')
 
         Column({ space: 6 }) {
-          Text(`动态变式 #${this.seed}（算法自动生成系数与干扰项）`)
+          Text(`随机变式 #${this.seed}（多模板 + 随机系数实时生成）`)
             .fontSize(11)
             .fontWeight(FontWeight.Bold)
             .fontColor('#176665')
@@ -128,7 +127,7 @@ export struct TargetedDrillSheet {
               .backgroundColor('#176665')
               .borderRadius(14)
               .onClick(() => {
-                this.seed += 1;
+                this.seed = MemoryModel.nextRandomSeed(this.seed);
                 this.pickedIndex = -1;
               })
 

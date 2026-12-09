@@ -65,11 +65,11 @@ test('MemoryModel ranks practiced weak/decayed points ahead of strong points', (
   assert.deepEqual(ClinicStory.restore(JSON.stringify(aged)), aged);
 });
 
-test('MemoryModel generates valid parameterized drill questions for all 4 archetypes', () => {
+test('MemoryModel generates valid multi-template drill questions and varied random seeds', () => {
   for (const id of ['lin', 'zhou', 'chen', 'an']) {
     const seenPrompts = new Set();
     const seenCorrectPos = new Set();
-    for (let seed = 1; seed <= 6; seed += 1) {
+    for (let seed = 1; seed <= 12; seed += 1) {
       const q = MemoryModel.generateDrill(id, seed);
       assert.equal(q.caseId, id);
       assert.equal(q.options.length, 3);
@@ -78,7 +78,15 @@ test('MemoryModel generates valid parameterized drill questions for all 4 archet
       seenPrompts.add(q.prompt);
       seenCorrectPos.add(correctIdx);
     }
-    assert.ok(seenPrompts.size >= 3);
+    assert.ok(seenPrompts.size >= 9);
     assert.equal(seenCorrectPos.size, 3);
+  }
+
+  let s = MemoryModel.nextRandomSeed(0);
+  assert.ok(s >= 1 && s <= 999);
+  for (let i = 0; i < 10; i += 1) {
+    const next = MemoryModel.nextRandomSeed(s);
+    assert.notEqual(next, s);
+    s = next;
   }
 });
