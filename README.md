@@ -14,7 +14,8 @@
 1. **艾宾浩斯遗忘曲线 + SM-2「个人易错点记忆模型」与参数化靶向特训**：`MemoryModel.ets` 为 4 类代数易错点独立维护记忆稳定性 $S$、易错难度 $D$、连对/出错次数与上次练习时间戳，按 $R(t) = e^{-t/S}$ 实时计算各易错点的保持率与紧迫度排名；首页与复习本自动置顶最薄弱错因，复习本内嵌 `MemoryRadarCanvas` 绘制四维保持率柱图并提供 **`模拟 +1天` / `模拟 +3天`** 遗忘曲线衰减演示；点击「靶向特训」由算法动态生成新系数变式题与专属干扰项解析，答完即时更新记忆模型并落盘。
 2. **ArkUI `Canvas` 动态数学实验室（真算法实时可视化）**：在分步拆解页内置由 `MathLabEngine.ets` 驱动的交互式 `Canvas` 图形，拖动 `x` 滑块即可实时重绘——小林的**动态面积拼图**（红色斜线标出漏乘面积）、小周的**动态数轴对比尺**（直观展示恒定 `+4` 符号误差）、小陈与小安的**实时倾斜方程天平**（一键对比错解失衡 vs 修正后恢复水平平衡）。
 3. **随时呼出的悬浮「随手演草纸」（Canvas 触控画板）**：学习流程任意页面点击顶栏「草稿纸」，即可弹出半透明方格演草纸，支持手指/鼠标流畅书写、墨绿/批注红/标注蓝三色切换、按笔撤销与一键清空，并同步提示当前题目。
-4. **严格状态机、跨重启持久化与 19 项源码级自动化测试**：`ClinicStory` 有限状态机升级至 `version: 5`，与 `MemoryState` 一同通过 `ArkData Preferences` 持久化；举一反三页点选即锁定落盘；直接剥离 `.ets` 类型在 Node 中运行 19 项自动化单元测试（含内存 Mock Preferences 异常注入与遗忘曲线时间推进测试），全部通过。
+4. **云端扩展题库同步（`@kit.NetworkKit` + 离线缓存）**：通过鸿蒙原生 `http` 模块从 GitHub / jsDelivr 双源 HTTPS 拉取 [cloud/extra-cases.json](cloud/extra-cases.json) 扩展错题（如「完全平方公式」「合并同类项」），自动缓存至 `Preferences`，断网也能无缝加载。
+5. **严格状态机、跨重启持久化与 23 项源码级自动化测试**：`ClinicStory` 有限状态机升级至 `version: 5`，支持每页 `←` 逐级返回与系统返回手势；与 `MemoryState` 一同通过 `ArkData Preferences` 持久化；直接剥离 `.ets` 类型在 Node 中运行 23 项自动化单元测试（含内存 Mock Preferences、遗忘曲线时间推进与 HTTP 双源/离线缓存 Mock 测试），全部通过。
 
 ---
 
@@ -113,9 +114,9 @@ hdc install -r dist/错题诊所-模拟器.hap
 hdc shell aa start -a EntryAbility -b com.example.cuoti.clinic
 ```
 
-### 3. 运行 19 项源码级自动化单元测试
+### 3. 运行 23 项源码级自动化单元测试
 ```powershell
-node --test tests/story.test.mjs tests/store.test.mjs tests/mathlab.test.mjs tests/memory.test.mjs
+node --test tests/story.test.mjs tests/store.test.mjs tests/mathlab.test.mjs tests/memory.test.mjs tests/cloud.test.mjs
 ```
 
 ---

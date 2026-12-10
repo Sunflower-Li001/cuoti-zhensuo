@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-10",
+  "cases": [
+    {
+      "id": "cloud_square",
+      "studentName": "小陆",
+      "topic": "完全平方公式",
+      "shortTag": "漏写交叉项",
+      "problem": "展开 (x + 3)²",
+      "wrongAnswer": "小陆写成：x² + 9",
+      "errorExplain": "完全平方 (a + b)² 展开是 a² + 2ab + b²，不能只把两项分别平方，漏掉了中间的交叉项 2·x·3 = 6x。",
+      "takeaway": "首平方、尾平方，积的二倍放中央；展开完全平方一定有三项。",
+      "reviewQuestion": "展开 (y + 4)²，正确结果是？",
+      "options": [
+        {
+          "label": "y² + 16",
+          "isCorrect": false,
+          "feedback": "漏掉了中间交叉项！2 × y × 4 = 8y 不能丢。"
+        },
+        {
+          "label": "y² + 8y + 16",
+          "isCorrect": true,
+          "feedback": "答对了！y² + 2·y·4 + 4² = y² + 8y + 16，三项齐全。"
+        },
+        {
+          "label": "y² + 4y + 16",
+          "isCorrect": false,
+          "feedback": "中间项忘了乘 2！应为 2 × 4y = 8y，而不是 4y。"
+        }
+      ]
+    },
+    {
+      "id": "cloud_like_terms",
+      "studentName": "小宋",
+      "topic": "合并同类项",
+      "shortTag": "漏算隐藏系数1",
+      "problem": "化简 5x - 2x + 3 - x",
+      "wrongAnswer": "小宋写成：3x + 3",
+      "errorExplain": "5x - 2x = 3x 之后，后面的 -x 前面隐藏着系数 -1，必须继续合并：3x - 1x = 2x。",
+      "takeaway": "合并同类项时先圈出所有含字母的项，单独的 x 或 -x 系数是 1 或 -1，别漏算。",
+      "reviewQuestion": "化简 6y - 2y + 5 - y，正确结果是？",
+      "options": [
+        {
+          "label": "3y + 5",
+          "isCorrect": true,
+          "feedback": "答对了！6y - 2y - 1y = 3y，常数项 +5 保留，得到 3y + 5。"
+        },
+        {
+          "label": "4y + 5",
+          "isCorrect": false,
+          "feedback": "漏掉了最后的 -y！4y 还要再减去 1y，结果应为 3y + 5。"
+        },
+        {
+          "label": "3y - 5",
+          "isCorrect": false,
+          "feedback": "常数项符号抄错了，原式里是 +5，不是 -5。"
+        }
+      ]
+    }
+  ]
+}

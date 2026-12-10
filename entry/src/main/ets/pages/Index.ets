@@ -9,6 +9,8 @@ import { MathChipRow } from '../components/MathChipRow';
 import { MathLabCanvas } from '../components/MathLabCanvas';
 import { ScratchPadSheet } from '../components/ScratchPadSheet';
 import { TargetedDrillSheet } from '../components/TargetedDrillSheet';
+import { CloudCaseSheet } from '../components/CloudCaseSheet';
+import { CloudCasePack, CloudCaseSync, CloudExtraCase, CloudSyncOutcome } from '../network/CloudCaseSync';
 import { getStudentMedia } from '../components/MediaHelper';
 
 @Entry
@@ -22,10 +24,20 @@ struct Index {
   @State private showScratchPad: boolean = false;
   @State private showDrillSheet: boolean = false;
   @State private drillCaseId: CaseId = 'lin';
+  @State private cloudPack: CloudCasePack = CloudCaseSync.emptyPack();
+  @State private cloudSyncing: boolean = false;
+  @State private cloudStatus: string = '支持联网拉取 GitHub 云端扩展题库';
+  @State private activeCloudCase: CloudExtraCase | null = null;
   private saveRequestId: number = 0;
 
   aboutToAppear(): void {
-    this.progress = ClinicStore.load(getContext(this) as common.UIAbilityContext);
+    const ctx: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
+    this.progress = ClinicStore.load(ctx);
+    const cached: CloudCasePack = CloudCaseSync.loadCached(ctx);
+    if (cached.cases.length > 0) {
+      this.cloudPack = cached;
+      this.cloudStatus = `已加载本地缓存 ${cached.cases.length} 道云端扩展题`;
+    }
   }
 
   onPageShow(): void {
@@ -56,6 +68,10 @@ struct Index {
     }
     if (this.showDrillSheet) {
       this.showDrillSheet = false;
+      return true;
+    }
+    if (this.activeCloudCase !== null) {
+      this.activeCloudCase = null;
       return true;
     }
     if (this.canGoBack()) {
@@ -89,6 +105,20 @@ struct Index {
     if (this.saveRequestId === requestId) {
       this.saveMessage = saved ? '学习进度已保存' : '保存失败，请检查设备存储';
     }
+  }
+
+  private async syncCloudCases(): Promise<void> {
+    if (this.cloudSyncing) {
+      return;
+    }
+    this.cloudSyncing = true;
+    this.cloudStatus = '正在连接云端拉取最新扩展题...';
+    const outcome: CloudSyncOutcome = await CloudCaseSync.sync(getContext(this) as common.UIAbilityContext);
+    this.cloudSyncing = false;
+    if (outcome.pack.cases.length > 0) {
+      this.cloudPack = outcome.pack;
+    }
+    this.cloudStatus = outcome.message;
   }
 
   private topWeakPoint(): MemoryEvaluation {
@@ -254,6 +284,73 @@ struct Index {
           onSelect: () => { this.advance('start_' + item.id); }
         })
       }, (item: ClinicCase) => item.id)
+
+      Column({ space: 8 }) {
+        Row({ space: 8 }) {
+          Column({ space: 2 }) {
+            Row({ space: 6 }) {
+              Text('云端题库')
+                .fontSize(10)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#FFFFFF')
+                .backgroundColor('#1F5FA8')
+                .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                .borderRadius(6)
+              Text('在线扩展专题')
+                .fontSize(14)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#173F41')
+            }
+            Text(this.cloudStatus)
+              .fontSize(11)
+              .fontColor('#6E5C3E')
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+
+          Button(this.cloudSyncing ? '同步中...' : '同步云端')
+            .height(32)
+            .fontSize(12)
+            .fontColor('#FFFFFF')
+            .backgroundColor('#1F5FA8')
+            .borderRadius(10)
+            .opacity(this.cloudSyncing ? 0.6 : 1)
+            .onClick(() => { this.syncCloudCases(); })
+        }
+        .width('100%')
+
+        ForEach(this.cloudPack.cases, (cItem: CloudExtraCase) => {
+          Row({ space: 10 }) {
+            Column({ space: 2 }) {
+              Text(`${cItem.studentName} · ${cItem.topic}`)
+                .fontSize(14)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#173F41')
+              Text(`${cItem.problem}  ·  ${cItem.shortTag}`)
+                .fontSize(12)
+                .fontColor('#6E5C3E')
+            }
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+
+            Text('去练习 →')
+              .fontSize(12)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#1F5FA8')
+          }
+          .width('100%')
+          .padding(12)
+          .backgroundColor('#FFFDF7')
+          .borderRadius(12)
+          .border({ width: 1, color: '#D7E2EE' })
+          .onClick(() => { this.activeCloudCase = cItem; })
+        }, (cItem: CloudExtraCase) => cItem.id)
+      }
+      .width('100%')
+      .padding(12)
+      .backgroundColor('#EEF4FA')
+      .borderRadius(14)
+      .border({ width: 1, color: '#C8D9EB' })
     }
     .width('100%')
     .padding(18)
@@ -645,6 +742,13 @@ struct Index {
             this.handleDrillAnswer(cid, isCorrect);
           },
           onClose: () => { this.showDrillSheet = false; }
+        })
+      }
+
+      if (this.activeCloudCase !== null) {
+        CloudCaseSheet({
+          item: this.activeCloudCase,
+          onClose: () => { this.activeCloudCase = null; }
         })
       }
     }
