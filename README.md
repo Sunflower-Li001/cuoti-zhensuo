@@ -78,22 +78,26 @@ cuoti-zhensuo/
 │   │   ├── MathLabEngine.ets              # Canvas 动态实验纯 ArkTS 数学计算引擎
 │   │   └── MemoryModel.ets                # 遗忘曲线 + SM-2 易错点记忆模型与动态变式出题引擎
 │   ├── storage/ClinicStore.ets            # ArkData Preferences 读写、flush 与异常容错
+│   ├── network/CloudCaseSync.ets          # @kit.NetworkKit 双源 HTTPS 云端同步与离线缓存
 │   ├── pages/
-│   │   ├── Index.ets                      # 错题桌、记忆推荐入口与五步互动主页面
+│   │   ├── Index.ets                      # 错题桌、记忆推荐、云端扩展题与五步互动主页面
 │   │   └── ArchivePage.ets                # 我的复习本（记忆保持率图、时间模拟与避坑口诀）
 │   └── components/
-│       ├── StepHeader.ets                 # 顶部导航栏（草稿纸 / 复习本 / 错题桌）
+│       ├── StepHeader.ets                 # 顶部导航栏（← 返回 / 草稿纸 / 复习本 / 错题桌）
 │       ├── CaseCard.ets                   # 错题卡片与双路径解锁状态
 │       ├── MathChipRow.ets                # 动态公式标签行
 │       ├── MathLabCanvas.ets              # Canvas 动态面积拼图 / 数轴 / 倾斜天平
-│       ├── ScratchPadSheet.ets            # Canvas 触控手写演草纸（三色笔/撤销/清空）
+│       ├── ScratchPadSheet.ets            # 双层 Canvas 触控演草纸（三色笔/局部橡皮擦/撤销）
 │       ├── MemoryRadarCanvas.ets          # Canvas 四维易错点记忆保持率柱图
-│       └── TargetedDrillSheet.ets         # 参数化动态变式靶向特训浮层
-├── tests/                                 # 19 项 Node 源码级单元测试与 Mock 持久化测试
+│       ├── TargetedDrillSheet.ets         # 12 套多模板真随机变式靶向特训浮层
+│       └── CloudCaseSheet.ets             # 云端扩展专题练习浮层
+├── cloud/extra-cases.json                 # 公开只读云端扩展题库 JSON
+├── tests/                                 # 23 项 Node 源码级单元测试与 Mock 持久化/网络测试
 │   ├── story.test.mjs
 │   ├── store.test.mjs
 │   ├── mathlab.test.mjs
-│   └── memory.test.mjs
+│   ├── memory.test.mjs
+│   └── cloud.test.mjs
 ├── dist/错题诊所-模拟器.hap                # 最新编译好的 HarmonyOS 模拟器安装包
 └── docs/                                  # 详细项目报告（含架构/数据流/状态图）与测试记录
 ```
