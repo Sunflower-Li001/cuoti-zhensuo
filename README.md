@@ -36,28 +36,40 @@
 
 <table>
   <tr>
-    <td align="center"><b>首页 · 错题桌与进度</b></td>
+    <td align="center"><b>首页 · 错题桌与记忆推荐</b></td>
+    <td align="center"><b>找错步 · 即时引导提示</b></td>
     <td align="center"><b>Canvas 动态面积拼图</b></td>
     <td align="center"><b>Canvas 方程动态天平</b></td>
-    <td align="center"><b>悬浮手写演草纸</b></td>
   </tr>
   <tr>
     <td align="center"><img src="screenshots/home.jpeg" width="195" alt="错题讲堂首页" /></td>
+    <td align="center"><img src="screenshots/spot-hint.png" width="195" alt="找错步提示" /></td>
     <td align="center"><img src="screenshots/canvas-area-lab.jpeg" width="195" alt="Canvas动态面积拼图" /></td>
     <td align="center"><img src="screenshots/canvas-balance-lab.jpeg" width="195" alt="Canvas动态方程天平" /></td>
-    <td align="center"><img src="screenshots/scratch-pad.jpeg" width="195" alt="悬浮手写演草纸" /></td>
   </tr>
   <tr>
-    <td align="center"><b>易错点记忆模型与遗忘曲线</b></td>
-    <td align="center"><b>参数化动态变式靶向特训</b></td>
+    <td align="center"><b>随手演草纸 · 橡皮擦/三色笔</b></td>
     <td align="center"><b>练习锁定 · 强杀重启恢复</b></td>
+    <td align="center"><b>学习小结 · 答对解锁口诀</b></td>
     <td align="center"><b>已掌握换讲法答错提示</b></td>
   </tr>
   <tr>
-    <td align="center"><img src="screenshots/memory-model.jpeg" width="195" alt="易错点记忆模型" /></td>
-    <td align="center"><img src="screenshots/targeted-drill.jpeg" width="195" alt="参数化动态变式靶向特训" /></td>
+    <td align="center"><img src="screenshots/scratch-pad.jpeg" width="195" alt="悬浮手写演草纸" /></td>
     <td align="center"><img src="screenshots/review-restored.png" width="195" alt="练习锁定重启后" /></td>
+    <td align="center"><img src="screenshots/result.png" width="195" alt="答对解锁避坑口诀" /></td>
     <td align="center"><img src="screenshots/retry-after-mastered.png" width="195" alt="已掌握换讲法答错" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>易错点记忆模型与遗忘曲线</b></td>
+    <td align="center"><b>12 套模板随机变式特训</b></td>
+    <td align="center"><b>云端扩展题库同步与缓存</b></td>
+    <td align="center"><b>云端专题诊断与错因反馈</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/memory-model.jpeg" width="195" alt="易错点记忆模型" /></td>
+    <td align="center"><img src="screenshots/targeted-drill.jpeg" width="195" alt="随机变式靶向特训" /></td>
+    <td align="center"><img src="screenshots/cloud-sync.jpeg" width="195" alt="云端扩展题库同步" /></td>
+    <td align="center"><img src="screenshots/cloud-case.jpeg" width="195" alt="云端专题练习" /></td>
   </tr>
 </table>
 
