@@ -179,3 +179,33 @@ test('review selection locks in state machine and mastered case stays mastered o
   assert.equal(retryAfterMastered.lin.verifyDone, true);
   assert.equal(retryAfterMastered.lin.visualDone, false);
 });
+
+test('back action navigates step-by-step while respecting locked review state', () => {
+  const onReview = reachReview('start_chen', 'verify');
+  const backToGuide = ClinicStory.choose(onReview, 'back');
+  assert.equal(backToGuide.step, 'guide');
+  assert.equal(backToGuide.path, 'verify');
+
+  const backToChoose = ClinicStory.choose(backToGuide, 'back');
+  assert.equal(backToChoose.step, 'choose');
+  assert.equal(backToChoose.path, '');
+
+  const backToSpot = ClinicStory.choose(backToChoose, 'back');
+  assert.equal(backToSpot.step, 'spot');
+  assert.equal(backToSpot.caseId, 'chen');
+
+  const backToHome = ClinicStory.choose(backToSpot, 'back');
+  assert.equal(backToHome.step, 'home');
+  assert.equal(backToHome.caseId, '');
+  assert.equal(ClinicStory.choose(backToHome, 'back'), backToHome);
+
+  // Locked review must NOT allow back to bypass answer lock
+  const locked = ClinicStory.choose(onReview, 'select_0');
+  assert.equal(ClinicStory.choose(locked, 'back'), locked);
+
+  // Result page back returns to choose for the same case
+  const res = ClinicStory.choose(locked, 'incorrect');
+  const backFromResult = ClinicStory.choose(res, 'back');
+  assert.equal(backFromResult.step, 'choose');
+  assert.equal(backFromResult.caseId, 'chen');
+});

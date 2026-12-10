@@ -39,6 +39,32 @@ struct Index {
     this.progress = loaded;
   }
 
+  private canGoBack(): boolean {
+    if (this.progress.step === 'home') {
+      return false;
+    }
+    if (this.progress.step === 'review' && this.progress.selectedOption >= 0) {
+      return false;
+    }
+    return true;
+  }
+
+  onBackPress(): boolean {
+    if (this.showScratchPad) {
+      this.showScratchPad = false;
+      return true;
+    }
+    if (this.showDrillSheet) {
+      this.showDrillSheet = false;
+      return true;
+    }
+    if (this.canGoBack()) {
+      this.advance('back');
+      return true;
+    }
+    return false;
+  }
+
   private resetLocalUiState(): void {
     this.spotFeedback = '';
     this.spotHintIsSuccess = false;
@@ -558,9 +584,11 @@ struct Index {
         StepHeader({
           title: '错题讲堂',
           stepText: `${this.stepNumber()} / 5  ·  ${this.stepTitle()}`,
+          showBackBtn: this.canGoBack(),
           showHomeBtn: this.progress.step !== 'home',
           showArchiveBtn: true,
           showScratchBtn: this.progress.step !== 'home',
+          onBack: () => { this.advance('back'); },
           onHome: () => { this.advance('home'); },
           onArchive: () => {
             this.getUIContext().getRouter().pushUrl({ url: 'pages/ArchivePage' });

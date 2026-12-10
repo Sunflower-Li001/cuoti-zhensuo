@@ -2,9 +2,11 @@
 export struct StepHeader {
   @Prop title: string = '错题讲堂';
   @Prop stepText: string = '';
+  @Prop showBackBtn: boolean = false;
   @Prop showHomeBtn: boolean = false;
   @Prop showArchiveBtn: boolean = true;
   @Prop showScratchBtn: boolean = false;
+  onBack: () => void = () => {};
   onHome: () => void = () => {};
   onArchive: () => void = () => {};
   onScratch: () => void = () => {};
@@ -12,8 +14,20 @@ export struct StepHeader {
   build() {
     Column({ space: 6 }) {
       Row({ space: 8 }) {
+        if (this.showBackBtn) {
+          Button('←')
+            .width(34)
+            .height(34)
+            .fontSize(16)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#FFFFFF')
+            .backgroundColor('#235D5D')
+            .borderRadius(12)
+            .padding(0)
+            .onClick(() => { this.onBack(); })
+        }
         Text(this.title)
-          .fontSize(20)
+          .fontSize(19)
           .fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
         Blank()

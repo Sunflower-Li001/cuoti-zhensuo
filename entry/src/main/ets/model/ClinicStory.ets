@@ -191,6 +191,24 @@ export class ClinicStory {
     if (action === 'home') {
       return ClinicStory.cloneWith(current, 'home', '', '', '');
     }
+    if (action === 'back') {
+      if (current.step === 'spot') {
+        return ClinicStory.cloneWith(current, 'home', '', '', '');
+      }
+      if (current.step === 'choose') {
+        return ClinicStory.cloneWith(current, 'spot', current.caseId, '', '');
+      }
+      if (current.step === 'guide') {
+        return ClinicStory.cloneWith(current, 'choose', current.caseId, '', '');
+      }
+      if (current.step === 'review' && current.selectedOption === -1) {
+        return ClinicStory.cloneWith(current, 'guide', current.caseId, current.path, '');
+      }
+      if (current.step === 'result') {
+        return ClinicStory.cloneWith(current, 'choose', current.caseId, '', '');
+      }
+      return current;
+    }
     if (action === 'reset_all' && current.step === 'home') {
       return ClinicStory.initial();
     }

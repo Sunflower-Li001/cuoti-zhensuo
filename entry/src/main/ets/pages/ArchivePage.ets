@@ -311,9 +311,10 @@ struct ArchivePage {
         StepHeader({
           title: '我的复习本',
           stepText: '已解锁避坑口诀与练习统计',
-          showHomeBtn: true,
+          showBackBtn: true,
+          showHomeBtn: false,
           showArchiveBtn: false,
-          onHome: () => {
+          onBack: () => {
             this.getUIContext().getRouter().back();
           }
         })
