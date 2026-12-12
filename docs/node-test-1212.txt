@@ -1,0 +1,47 @@
+(node:7540) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ cloud/extra-cases.json passes CloudCaseSync schema validation (2.0401ms)
+✔ CloudCaseSync falls back to secondary endpoint and caches fetched pack (1.0025ms)
+✔ CloudCaseSync handles offline/corrupted responses by falling back to cache or none (0.5316ms)
+(node:14004) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ MathLabEngine computes constant area/numberline error gaps for lin and zhou (2.1399ms)
+✔ MathLabEngine tilts balance scale on wrong transform and balances on fixed true root (0.439ms)
+✔ MathLabEngine clamps out-of-range and fractional slider values safely (0.3251ms)
+✔ An: balancing the wrong equation at x=4 is not a solution of the original (0.5129ms)
+✔ An: the comparison follows both pans throughout the wrong-equation slider (0.3203ms)
+(node:10424) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ MemoryModel updates stability on streak and decays retention along Ebbinghaus curve (1.9173ms)
+✔ MemoryModel ranks practiced weak/decayed points ahead of strong points (3.7057ms)
+✔ MemoryModel generates valid multi-template drill questions and varied random seeds (2.2693ms)
+✔ retention matches the report for new, only-wrong and consecutive correct answers (0.5264ms)
+(node:29276) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ ClinicStore saves valid progress and reloads exact state via mock preferences (3.5975ms)
+✔ ClinicStore falls back safely on empty, non-string, or corrupted mock values (0.5882ms)
+✔ ClinicStore handles storage read/write exceptions and invalid payloads gracefully (0.6741ms)
+✔ ClinicStore rejects null/array payloads and supports overwrite + reset cycle (1.0295ms)
+✔ ClinicStore preserves locked review selection across simulated force-stop restart (0.4661ms)
+✔ v5 locked answer migrates once and keeps previous records after save and reload (0.581ms)
+(node:11000) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ case bank has 4 cases with varied option positions and valid steps (1.7612ms)
+✔ all 4 cases and 2 methods produce distinct outcomes and accumulate exploration stats (1.8371ms)
+✔ wrong review answer enters retry without marking method done (0.9432ms)
+✔ multi-case progress survives returning home and reset_all clears only on home (0.4433ms)
+✔ illegal and premature actions cannot skip steps (0.2658ms)
+✔ restore handles normal, boundary, and malformed payloads safely (0.6239ms)
+✔ attempts cap saturates at 9999 and unknown caseId returns empty stats (0.2481ms)
+✔ review selection locks in state machine and mastered case stays mastered on retry (0.4096ms)
+✔ back action navigates step-by-step while respecting locked review state (0.3034ms)
+✔ answering then going home records one attempt and the real outcome for every option (1.0112ms)
+✔ summary cannot supply a grade, skip selection or count a locked answer twice (0.2861ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 316.5958
