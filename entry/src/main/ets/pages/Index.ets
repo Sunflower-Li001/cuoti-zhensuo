@@ -536,7 +536,7 @@ struct Index {
         .fontWeight(FontWeight.Bold)
         .fontColor('#173F41')
         .textAlign(TextAlign.Center)
-      Text('选定后将锁定本轮作答并显示解析')
+      Text('选定即记录本次练习，本轮不能改选')
         .fontSize(12)
         .fontColor('#806943')
         .textAlign(TextAlign.Center)
@@ -568,10 +568,7 @@ struct Index {
           .backgroundColor(this.selectedOption().isCorrect ? '#D8ECE3' : '#F6DFD8')
           .borderRadius(12)
 
-        this.actionButton(
-          this.selectedOption().isCorrect ? '记录成果并查看小结' : '记下错因，先看小结',
-          this.selectedOption().isCorrect ? 'correct' : 'incorrect'
-        )
+        this.actionButton('查看学习小结', 'summary')
       }
     }
     .width('100%')

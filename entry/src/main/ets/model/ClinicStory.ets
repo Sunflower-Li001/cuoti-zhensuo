@@ -1,3 +1,4 @@
+import { ClinicCase, getCaseById } from './ClinicCases';
 import { MemoryModel, MemoryNode, MemoryState } from './MemoryModel';
 
 export type ClinicStep = 'home' | 'spot' | 'choose' | 'guide' | 'review' | 'result';
@@ -49,7 +50,7 @@ function isValidCaseStats(stats: CaseStats): boolean {
 }
 
 export class ClinicStory {
-  static readonly CURRENT_VERSION: number = 5;
+  static readonly CURRENT_VERSION: number = 6;
   static readonly MAX_RAW_LENGTH: number = 4096;
 
   static initial(): ClinicProgress {
@@ -152,6 +153,18 @@ export class ClinicStory {
     }
     try {
       const progress: ClinicProgress = JSON.parse(raw) as ClinicProgress;
+      // v5 counted a locked answer only when the summary opened. Regrade
+      // that pending selection once, preserving all previous attempts.
+      if (progress !== null && progress.version === 5) {
+        progress.version = ClinicStory.CURRENT_VERSION;
+        if (!ClinicStory.isValid(progress)) { return ClinicStory.initial(); }
+        if (progress.step === 'review' && progress.selectedOption >= 0) {
+          const index: number = progress.selectedOption;
+          progress.selectedOption = -1;
+          return ClinicStory.choose(progress, 'select_' + index.toString());
+        }
+        return progress;
+      }
       return ClinicStory.isValid(progress) ? progress : ClinicStory.initial();
     } catch (_error) {
       return ClinicStory.initial();
@@ -227,29 +240,32 @@ export class ClinicStory {
     if (current.step === 'guide' && action === 'continue') {
       return ClinicStory.cloneWith(current, 'review', current.caseId, current.path, '');
     }
-    if (current.step === 'review' && current.selectedOption === -1 &&
-        (action === 'select_0' || action === 'select_1' || action === 'select_2')) {
+    if (current.step === 'review') {
+      const item: ClinicCase | undefined = getCaseById(current.caseId);
+      if (!item) { return current; }
+      if (current.selectedOption >= 0) {
+        if (action !== 'summary') { return current; }
+        const correct: boolean = item.reviewOptions[current.selectedOption].isCorrect;
+        const outcome: ClinicOutcome = !correct ? 'retry'
+          : (current.path === 'visual' ? 'understood' : 'checked');
+        return ClinicStory.cloneWith(current, 'result', current.caseId, current.path, outcome);
+      }
+      if (action !== 'select_0' && action !== 'select_1' && action !== 'select_2') {
+        return current;
+      }
       const idx: number = action === 'select_0' ? 0 : (action === 'select_1' ? 1 : 2);
-      return ClinicStory.cloneWith(
-        current, 'review', current.caseId, current.path, '', undefined, undefined, idx
-      );
-    }
-    if (current.step === 'review' && (action === 'correct' || action === 'incorrect')) {
+      const correct: boolean = item.reviewOptions[idx].isCorrect;
       const prev: CaseStats = ClinicStory.getStats(current, current.caseId);
-      const nextAttempts: number = prev.attempts < 9999 ? prev.attempts + 1 : 9999;
       const nextStats: CaseStats = {
-        verifyDone: prev.verifyDone || (action === 'correct' && current.path === 'verify'),
-        visualDone: prev.visualDone || (action === 'correct' && current.path === 'visual'),
-        attempts: nextAttempts
+        verifyDone: prev.verifyDone || (correct && current.path === 'verify'),
+        visualDone: prev.visualDone || (correct && current.path === 'visual'),
+        attempts: Math.min(9999, prev.attempts + 1)
       };
       const prevNode: MemoryNode = MemoryModel.getNode(current.memory, current.caseId);
-      const nextNode: MemoryNode = MemoryModel.recordReview(prevNode, action === 'correct', nowMs);
+      const nextNode: MemoryNode = MemoryModel.recordReview(prevNode, correct, nowMs);
       const nextMemory: MemoryState = MemoryModel.withNode(current.memory, current.caseId, nextNode);
-      const outcome: ClinicOutcome = action === 'incorrect'
-        ? 'retry'
-        : (current.path === 'visual' ? 'understood' : 'checked');
       return ClinicStory.cloneWith(
-        current, 'result', current.caseId, current.path, outcome, current.caseId, nextStats, -1, nextMemory
+        current, 'review', current.caseId, current.path, '', current.caseId, nextStats, idx, nextMemory
       );
     }
     if (current.step === 'result' && action === 'restart') {

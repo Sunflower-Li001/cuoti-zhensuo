@@ -1,16 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { loadModels } from './load-models.mjs';
 import { readFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
 
-const memorySource = readFileSync(
-  new URL('../entry/src/main/ets/model/MemoryModel.ets', import.meta.url),
-  'utf8'
-).replace(/import\s+\{[^}]*\}\s+from\s+'\.\/ClinicCases';\r?\n/g, '');
-const storySource = readFileSync(
-  new URL('../entry/src/main/ets/model/ClinicStory.ets', import.meta.url),
-  'utf8'
-).replace(/import\s+\{[^}]*\}\s+from\s+'\.\/MemoryModel';\r?\n/g, '');
 const storeSource = readFileSync(
   new URL('../entry/src/main/ets/storage/ClinicStore.ets', import.meta.url),
   'utf8'
@@ -21,10 +13,7 @@ const cleanStoreSource = storeSource
   .replace(/import\s+\{[^}]*\}\s+from\s+'@kit\.AbilityKit';\r?\n/g, '')
   .replace(/import\s+\{[^}]*\}\s+from\s+'\.\.\/model\/ClinicStory';\r?\n/g, '');
 
-const combinedJs = stripTypeScriptTypes(`${memorySource}\n${storySource}\n${cleanStoreSource}`);
-const { ClinicStory, ClinicStore } = await import(
-  `data:text/javascript,${encodeURIComponent(combinedJs)}`
-);
+const { ClinicStory, ClinicStore } = await loadModels(cleanStoreSource);
 
 function createMemoryMockPrefs(initialData = {}) {
   const map = new Map(Object.entries(initialData));
@@ -109,7 +98,8 @@ test('ClinicStore rejects null/array payloads and supports overwrite + reset cyc
   state = ClinicStory.choose(state, 'spot_found');
   state = ClinicStory.choose(state, 'verify');
   state = ClinicStory.choose(state, 'continue');
-  state = ClinicStory.choose(state, 'correct');
+  state = ClinicStory.choose(state, 'select_1');
+  state = ClinicStory.choose(state, 'summary');
   assert.equal(await ClinicStore.saveToPreferences(mockPrefs, state), true);
   assert.equal(ClinicStory.masteredCount(ClinicStore.loadFromPreferences(mockPrefs)), 1);
 
@@ -134,4 +124,26 @@ test('ClinicStore preserves locked review selection across simulated force-stop 
   assert.equal(reloaded.caseId, 'zhou');
   assert.equal(reloaded.selectedOption, 0);
   assert.equal(ClinicStory.choose(reloaded, 'select_2'), reloaded);
+});
+
+test('v5 locked answer migrates once and keeps previous records after save and reload', async () => {
+  const legacy = ClinicStory.initial();
+  legacy.version = 5;
+  legacy.chen.attempts = 3;
+  legacy.chen.visualDone = true;
+  const completed = { ...legacy, step: 'result', caseId: 'chen', path: 'visual', outcome: 'understood' };
+  assert.equal(ClinicStory.restore(JSON.stringify(completed)).chen.attempts, 3);
+  const locked = { ...legacy, step: 'review', caseId: 'lin', path: 'verify', selectedOption: 0 };
+  const prefs = createMemoryMockPrefs({ current: JSON.stringify(locked) });
+  const next = ClinicStore.loadFromPreferences(prefs);
+  assert.equal(next.version, 6);
+  assert.deepEqual(next.chen, legacy.chen);
+  assert.equal(next.lin.attempts, 1);
+  assert.equal(next.memory.lin.wrongCount, 1);
+  assert.equal(next.selectedOption, 0);
+  assert.equal(await ClinicStore.saveToPreferences(prefs, next), true);
+  const restored = ClinicStore.loadFromPreferences(prefs);
+  assert.deepEqual(restored, next);
+  assert.equal(ClinicStory.choose(restored, 'summary').lin.attempts, 1);
+  assert.deepEqual(ClinicStory.restore(JSON.stringify({ ...locked, selectedOption: 3 })), ClinicStory.initial());
 });

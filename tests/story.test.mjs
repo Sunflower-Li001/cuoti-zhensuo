@@ -1,26 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
+import { loadModels } from './load-models.mjs';
 
-function loadEts(relPath) {
-  const source = readFileSync(new URL(relPath, import.meta.url), 'utf8');
-  const js = stripTypeScriptTypes(source);
-  return import(`data:text/javascript,${encodeURIComponent(js)}`);
+const { ClinicStory, CLINIC_CASES, getCaseById } = await loadModels();
+
+function finish(review, correct = true) {
+  const idx = getCaseById(review.caseId).reviewOptions.findIndex(o => o.isCorrect === correct);
+  return ClinicStory.choose(ClinicStory.choose(review, 'select_' + idx), 'summary');
 }
-
-const memorySource = readFileSync(
-  new URL('../entry/src/main/ets/model/MemoryModel.ets', import.meta.url),
-  'utf8'
-).replace(/import\s+\{[^}]*\}\s+from\s+'\.\/ClinicCases';\r?\n/g, '');
-const storySource = readFileSync(
-  new URL('../entry/src/main/ets/model/ClinicStory.ets', import.meta.url),
-  'utf8'
-).replace(/import\s+\{[^}]*\}\s+from\s+'\.\/MemoryModel';\r?\n/g, '');
-const { ClinicStory } = await import(
-  `data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(`${memorySource}\n${storySource}`))}`
-);
-const { CLINIC_CASES, getCaseById } = await loadEts('../entry/src/main/ets/model/ClinicCases.ets');
 
 function reachReviewFrom(initial, caseAction, pathAction) {
   let state = ClinicStory.choose(initial, caseAction);
@@ -49,7 +36,7 @@ test('case bank has 4 cases with varied option positions and valid steps', () =>
 
 test('all 4 cases and 2 methods produce distinct outcomes and accumulate exploration stats', () => {
   for (const id of ['lin', 'zhou', 'chen', 'an']) {
-    let state = ClinicStory.choose(reachReview(`start_${id}`, 'verify'), 'correct');
+    let state = finish(reachReview(`start_${id}`, 'verify'));
     assert.equal(state.outcome, 'checked');
     assert.equal(ClinicStory.isCaseMastered(state, id), true);
     assert.equal(ClinicStory.isCaseFullyExplored(state, id), false);
@@ -58,7 +45,7 @@ test('all 4 cases and 2 methods produce distinct outcomes and accumulate explora
     assert.equal(state.step, 'choose');
     state = ClinicStory.choose(state, 'visual');
     state = ClinicStory.choose(state, 'continue');
-    state = ClinicStory.choose(state, 'correct');
+    state = finish(state);
 
     assert.equal(state.outcome, 'understood');
     assert.equal(ClinicStory.isCaseFullyExplored(state, id), true);
@@ -67,7 +54,7 @@ test('all 4 cases and 2 methods produce distinct outcomes and accumulate explora
 });
 
 test('wrong review answer enters retry without marking method done', () => {
-  const retry = ClinicStory.choose(reachReview('start_chen', 'visual'), 'incorrect');
+  const retry = finish(reachReview('start_chen', 'visual'), false);
   assert.equal(retry.outcome, 'retry');
   assert.equal(retry.chen.visualDone, false);
   assert.equal(retry.chen.attempts, 1);
@@ -79,9 +66,9 @@ test('wrong review answer enters retry without marking method done', () => {
 });
 
 test('multi-case progress survives returning home and reset_all clears only on home', () => {
-  let state = ClinicStory.choose(reachReview('start_lin', 'visual'), 'correct');
+  let state = finish(reachReview('start_lin', 'visual'));
   state = ClinicStory.choose(state, 'home');
-  state = ClinicStory.choose(reachReviewFrom(state, 'start_an', 'verify'), 'correct');
+  state = finish(reachReviewFrom(state, 'start_an', 'verify'));
   assert.equal(ClinicStory.masteredCount(state), 2);
   assert.equal(ClinicStory.exploredMethodCount(state), 2);
   assert.equal(ClinicStory.totalAttempts(state), 2);
@@ -138,7 +125,7 @@ test('attempts cap saturates at 9999 and unknown caseId returns empty stats', ()
     lin: { verifyDone: false, visualDone: false, attempts: 9999 }
   };
   assert.equal(ClinicStory.isValid(reviewAtCap), true);
-  const next = ClinicStory.choose(reviewAtCap, 'correct');
+  const next = finish(reviewAtCap);
   assert.equal(next.lin.attempts, 9999);
   assert.equal(next.lin.verifyDone, true);
 
@@ -166,13 +153,13 @@ test('review selection locks in state machine and mastered case stays mastered o
   assert.deepEqual(ClinicStory.restore(JSON.stringify({ ...onReview, selectedOption: 3 })), initial);
 
   // Master lin via verify, then retry on visual: lin must remain mastered
-  let mastered = ClinicStory.choose(reachReview('start_lin', 'verify'), 'correct');
+  let mastered = finish(reachReview('start_lin', 'verify'));
   assert.equal(ClinicStory.isCaseMastered(mastered, 'lin'), true);
   mastered = ClinicStory.choose(mastered, 'restart');
   mastered = ClinicStory.choose(mastered, 'visual');
   mastered = ClinicStory.choose(mastered, 'continue');
   const lockedWrong = ClinicStory.choose(mastered, 'select_0');
-  const retryAfterMastered = ClinicStory.choose(lockedWrong, 'incorrect');
+  const retryAfterMastered = ClinicStory.choose(lockedWrong, 'summary');
   assert.equal(retryAfterMastered.outcome, 'retry');
   assert.equal(retryAfterMastered.selectedOption, -1);
   assert.equal(ClinicStory.isCaseMastered(retryAfterMastered, 'lin'), true);
@@ -204,8 +191,39 @@ test('back action navigates step-by-step while respecting locked review state', 
   assert.equal(ClinicStory.choose(locked, 'back'), locked);
 
   // Result page back returns to choose for the same case
-  const res = ClinicStory.choose(locked, 'incorrect');
+  const res = ClinicStory.choose(locked, 'summary');
   const backFromResult = ClinicStory.choose(res, 'back');
   assert.equal(backFromResult.step, 'choose');
   assert.equal(backFromResult.caseId, 'chen');
+});
+
+test('answering then going home records one attempt and the real outcome for every option', () => {
+  for (const item of CLINIC_CASES) {
+    for (const [i, option] of item.reviewOptions.entries()) {
+      const review = reachReview('start_' + item.id, 'visual');
+      const locked = ClinicStory.choose(review, 'select_' + i, 1700000000000);
+      const home = ClinicStory.choose(locked, 'home');
+      assert.equal(home.step, 'home');
+      assert.equal(home[item.id].attempts, 1);
+      assert.equal(home[item.id].visualDone, option.isCorrect);
+      assert.equal(home.memory[item.id].wrongCount, Number(!option.isCorrect));
+      assert.equal(home.memory[item.id].correctCount, Number(option.isCorrect));
+      assert.deepEqual(ClinicStory.restore(JSON.stringify(home)), home);
+    }
+  }
+});
+
+test('summary cannot supply a grade, skip selection or count a locked answer twice', () => {
+  const review = reachReview('start_lin', 'visual');
+  for (const action of ['correct', 'incorrect', 'summary', 'select_3']) {
+    assert.equal(ClinicStory.choose(review, action), review);
+  }
+  const locked = ClinicStory.choose(review, 'select_0', 1700000000000);
+  assert.equal(ClinicStory.choose(locked, 'correct'), locked);
+  assert.equal(ClinicStory.choose(locked, 'select_1'), locked);
+  const result = ClinicStory.choose(ClinicStory.restore(JSON.stringify(locked)), 'summary');
+  assert.equal(result.outcome, 'retry');
+  assert.equal(result.lin.attempts, 1);
+  assert.deepEqual(result.memory, locked.memory);
+  assert.equal(ClinicStory.choose(result, 'summary'), result);
 });

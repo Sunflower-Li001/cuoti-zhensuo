@@ -1,20 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
+import { loadModels } from './load-models.mjs';
 
-const memorySource = readFileSync(
-  new URL('../entry/src/main/ets/model/MemoryModel.ets', import.meta.url),
-  'utf8'
-).replace(/import\s+\{[^}]*\}\s+from\s+'\.\/ClinicCases';\r?\n/g, '');
-const storySource = readFileSync(
-  new URL('../entry/src/main/ets/model/ClinicStory.ets', import.meta.url),
-  'utf8'
-).replace(/import\s+\{[^}]*\}\s+from\s+'\.\/MemoryModel';\r?\n/g, '');
-
-const { MemoryModel, ClinicStory } = await import(
-  `data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(`${memorySource}\n${storySource}`))}`
-);
+const { MemoryModel, ClinicStory } = await loadModels();
 
 test('MemoryModel updates stability on streak and decays retention along Ebbinghaus curve', () => {
   const t0 = 1_700_000_000_000;
@@ -89,4 +77,17 @@ test('MemoryModel generates valid multi-template drill questions and varied rand
     assert.notEqual(next, s);
     s = next;
   }
+});
+
+test('retention matches the report for new, only-wrong and consecutive correct answers', () => {
+  const now = 1_700_000_000_000;
+  let node = MemoryModel.emptyNode();
+  assert.equal(MemoryModel.computeRetention(node, now), 0);
+  const missed = MemoryModel.recordReview(node, false, now);
+  assert.equal(MemoryModel.computeRetention(missed, now, 72), 0.12);
+  for (const expected of [24, 49, 114, 296]) {
+    node = MemoryModel.recordReview(node, true, now);
+    assert.equal(node.stability, expected);
+  }
+  assert.ok(Math.abs(MemoryModel.computeRetention(node, now, 72) - 0.78408077) < 1e-7);
 });
