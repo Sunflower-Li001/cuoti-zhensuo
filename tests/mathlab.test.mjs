@@ -59,3 +59,20 @@ test('MathLabEngine clamps out-of-range and fractional slider values safely', ()
   assert.equal(MathLabEngine.clampX('chen', 5.6), 6);
   assert.equal(MathLabEngine.evaluate('an', 100, true).xValue, 6);
 });
+
+test('An: balancing the wrong equation at x=4 is not a solution of the original', () => {
+  const trap = MathLabEngine.evaluate('an', 4, false);
+  assert.equal(trap.isBalanced, true);
+  assert.match(trap.insight, /错式.*3\.5 ≠ 3/);
+  assert.equal(MathLabEngine.evaluate('an', 4, true).isBalanced, false);
+  assert.match(MathLabEngine.evaluate('an', 3, true).insight, /验算通过/);
+});
+
+test('An: the comparison follows both pans throughout the wrong-equation slider', () => {
+  for (const x of [1, 2, 3, 5, 6]) {
+    const snap = MathLabEngine.evaluate('an', x, false);
+    assert.equal(snap.leftBalance, x + 2);
+    assert.equal(snap.rightBalance, 6);
+    assert.match(snap.insight, x < 4 ? /轻于/ : /重于/);
+  }
+});

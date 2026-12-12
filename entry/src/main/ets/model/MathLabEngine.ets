@@ -150,11 +150,13 @@ export class MathLabEngine {
       leftBalance: leftVal,
       rightBalance: rightVal,
       isBalanced: balanced,
-      insight: balanced
-        ? `x = ${x} 时左右托盘均为 ${leftVal}，整数项 +1 乘 2 后天平恢复平衡！`
-        : (showFixed
-          ? `x = ${x} 时左盘 ${leftVal} ≠ 右盘 ${rightVal}，把 x 拖到真解 3 看平衡`
-          : `x = ${x} 时左盘 ${leftVal} 轻于右盘 ${rightVal}，正是因为漏乘了整数项 +1`)
+      insight: showFixed
+        ? (balanced
+          ? 'x = 3 时两边都等于 6。代回原方程，(3 + 1) ÷ 2 + 1 = 3，验算通过。'
+          : `x = ${x} 时左盘 ${leftVal} ≠ 右盘 ${rightVal}，把 x 拖到 3 再比较。`)
+        : (balanced
+          ? 'x = 4 只让错式平衡。代回原方程，(4 + 1) ÷ 2 + 1 = 3.5 ≠ 3。试试把整数项也乘 2。'
+          : `x = ${x} 时左盘 ${leftVal} ${leftVal < rightVal ? '轻于' : '重于'}右盘 ${rightVal}。小安漏乘了整数项 +1。`)
     };
   }
 }

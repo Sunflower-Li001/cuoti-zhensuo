@@ -221,7 +221,8 @@ export struct MathLabCanvas {
     const rx: number = cx + dx;
     const ry: number = pivotY + dy;
 
-    const beamColor: string = snap.isBalanced ? '#176665' : '#B6563F';
+    const verified: boolean = snap.isBalanced && snap.showFixed;
+    const beamColor: string = verified ? '#176665' : '#B6563F';
     this.ctx.strokeStyle = beamColor;
     this.ctx.lineWidth = 5;
     this.ctx.beginPath();
@@ -236,15 +237,17 @@ export struct MathLabCanvas {
     this.ctx.fill();
 
     // Left & Right hanging pans
-    this.drawPan(lx, ly, snap.leftPanLabel, snap.isBalanced ? '#D8ECE3' : '#FADAD2', beamColor);
-    this.drawPan(rx, ry, snap.rightPanLabel, snap.isBalanced ? '#D8ECE3' : '#F5E8C9', beamColor);
+    this.drawPan(lx, ly, snap.leftPanLabel, verified ? '#D8ECE3' : '#FADAD2', beamColor);
+    this.drawPan(rx, ry, snap.rightPanLabel, verified ? '#D8ECE3' : '#F5E8C9', beamColor);
 
     // Status badge at top
-    this.ctx.fillStyle = snap.isBalanced ? '#176665' : '#B6563F';
+    this.ctx.fillStyle = beamColor;
     this.ctx.font = 'bold 14vp sans-serif';
     this.ctx.textAlign = 'center';
     this.ctx.fillText(
-      snap.isBalanced ? '✓ 天平平衡（等式成立）' : '⚠ 天平倾斜（左右不等）',
+      snap.isBalanced
+        ? (verified ? '✓ 修正后平衡，原式成立' : '错式平衡，原式不成立')
+        : '天平倾斜，左右不等',
       cx,
       22
     );
