@@ -4,7 +4,9 @@
 
 我把四道常见的初中代数错题做成了一个 HarmonyOS 应用。学习者给四位虚拟同学讲题，先指出第一处错误，再选择试算或拆解，最后用一道同类题检验。这个设计对应课程主题一「交互式剧情探索与多分支决策系统」。
 
-[模拟器操作录屏](screenshots/demo-emulator.mp4) · [项目报告](docs/项目报告.md) · [测试记录](docs/测试记录.md) · [模拟器安装包](dist/错题诊所-模拟器.hap)
+[模拟器操作演示（2 分 14 秒）](screenshots/demo-emulator.mp4) · [项目报告](docs/项目报告.md) · [测试记录](docs/测试记录.md) · [模拟器安装包](dist/错题诊所-模拟器.hap)
+
+我在 `00:35` 从最近任务清除应用，重开后仍能看到刚才选错的式子。`00:54` 的天平解释了为什么两边一样重也可能算错。`01:18` 打开复习本，可以看到两次作答只掌握了一道题。
 
 ## 一道题如何走出不同的结果
 
@@ -62,7 +64,7 @@ hdc install -r "dist/错题诊所-模拟器.hap"
 hdc shell aa start -a EntryAbility -b com.example.cuoti.clinic
 ```
 
-12 月 12 日，我用 Node.js `v24.16.0` 运行了 5 个测试文件，[29 项全部通过](docs/node-test-1212.txt)。
+12 月 13 日，我用 Node.js `v24.16.0` 重新运行了 5 个测试文件，[29 项全部通过](docs/node-test-1213.txt)。
 
 ```powershell
 node --test tests/story.test.mjs tests/store.test.mjs tests/mathlab.test.mjs tests/memory.test.mjs tests/cloud.test.mjs
